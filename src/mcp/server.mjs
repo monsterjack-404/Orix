@@ -4,6 +4,17 @@ import path from 'node:path';
 import { inspect_file } from '../core/inspect.mjs';
 import { analyze_har_file } from '../network/har.mjs';
 import { analyze_android_package_file } from '../android/package.mjs';
+import {
+  list_agent_providers,
+  list_agent_roles,
+  list_agent_skills,
+  run_agent_task,
+  read_agent_memory,
+  create_automation_plan,
+  approve_automation_plan,
+  execute_automation_plan,
+  get_automation_plan,
+} from '../agents/system.mjs';
 import { scan_directory } from '../analyzer/scan.mjs';
 import { scan_project } from '../project/intelligence.mjs';
 import { analyze_project_architecture } from '../project/architecture.mjs';
@@ -238,6 +249,119 @@ export const ORIX_MCP_TOOLS = Object.freeze([
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     description: 'Export or import a portable case directory after validating member digests and the event chain. Bundles are unsigned and do not embed source samples.',
     inputSchema: { type: 'object', properties: { workspace: { type: 'string', minLength: 1 }, case_id: { type: 'string', minLength: 36, maxLength: 36 }, action: { type: 'string', enum: ['export','import'] }, path: { type: 'string', minLength: 1 } }, required: ['workspace','action','path'], additionalProperties: false },
+  },
+  {
+    name: 'orix.agents.roles',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    description: 'List the bounded specialist roles available to the local multi-agent orchestrator.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'orix.agents.skills',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    description: 'List built-in and workspace JSON instruction skills. Skill manifests cannot load executable code.',
+    inputSchema: { type: 'object', properties: { workspace: { type: 'string', minLength: 1 } }, required: ['workspace'], additionalProperties: false },
+  },
+  {
+    name: 'orix.agents.providers',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    description: 'List OpenAI-compatible model endpoints and credential readiness without exposing API keys or probing services.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'orix.agents.run',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    description: 'Run a planner, independent specialist agents and a synthesizer using an explicitly configured model provider. Sends task/context and selected memory to that provider. No shell or target execution is available.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspace: { type: 'string', minLength: 1 },
+        task: { type: 'string', minLength: 1, maxLength: 12000 },
+        provider: { type: 'string', enum: ['openai','groq','together','openrouter','ollama','custom'] },
+        model: { type: 'string', minLength: 1, maxLength: 200 },
+        base_url: { type: 'string', minLength: 8, maxLength: 2048 },
+        roles: { type: 'array', minItems: 1, maxItems: 6, uniqueItems: true, items: { type: 'string', enum: ['researcher','analyst','security_reviewer','architect','test_engineer','writer'] } },
+        skill_overrides: { type: 'object' },
+        context: { type: 'string', maxLength: 24000 },
+        max_parallel_agents: integer('Maximum concurrent specialist model requests.', 6, 1),
+        timeout_ms: integer('Per-request timeout in milliseconds.', 120000, 1000),
+        max_output_tokens: integer('Maximum tokens requested per model completion.', 4096, 64),
+        remember: { type: 'boolean' },
+      },
+      required: ['workspace','task'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'orix.agents.memory',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    description: 'Verify and read a bounded selection of the local agent-memory hash chain.',
+    inputSchema: { type: 'object', properties: { workspace: { type: 'string', minLength: 1 }, limit: integer('Maximum recent memory events returned.', 50, 1) }, required: ['workspace'], additionalProperties: false },
+  },
+  {
+    name: 'orix.automation.plan.create',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    description: 'Create a pending-approval workflow containing only offline inspect_file, scan_directory or scan_project actions. This creates a plan but executes nothing.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspace: { type: 'string', minLength: 1 },
+        title: { type: 'string', minLength: 1, maxLength: 200 },
+        steps: {
+          type: 'array', minItems: 1, maxItems: 8,
+          items: { type: 'object', properties: {
+            action: { type: 'string', enum: ['inspect_file','scan_directory','scan_project'] },
+            path: { type: 'string', minLength: 1, maxLength: 2048 },
+            max_files: integer('Maximum files.', 100000, 1),
+            max_entries: integer('Maximum entries.', 500000, 1),
+            max_depth: integer('Maximum depth.', 64, 0),
+          }, required: ['action','path'], additionalProperties: false },
+        },
+      },
+      required: ['workspace','title','steps'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'orix.automation.plan.approve',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    description: 'Explicitly approve one pending automation plan. Returns a one-time approval token that must be protected.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspace: { type: 'string', minLength: 1 },
+        plan_id: { type: 'string', minLength: 36, maxLength: 36 },
+        approved_by: { type: 'string', minLength: 1, maxLength: 120 },
+      },
+      required: ['workspace','plan_id','approved_by'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'orix.automation.plan.execute',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    description: 'Execute a previously approved one-time plan using only the static-analysis action allowlist; stores new JSON reports without overwriting files.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspace: { type: 'string', minLength: 1 },
+        plan_id: { type: 'string', minLength: 36, maxLength: 36 },
+        approval_token: { type: 'string', minLength: 72, maxLength: 72 },
+      },
+      required: ['workspace','plan_id','approval_token'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'orix.automation.plan.get',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    description: 'Read the state and integrity digest of a local automation plan without returning its approval capability token.',
+    inputSchema: {
+      type: 'object',
+      properties: { workspace: { type: 'string', minLength: 1 }, plan_id: { type: 'string', minLength: 36, maxLength: 36 } },
+      required: ['workspace','plan_id'],
+      additionalProperties: false,
+    },
   },
 ]);
 
@@ -480,6 +604,56 @@ export async function call_orix_tool(name, args = {}, options = {}) {
     case 'orix.ledger.append': {
       const target = await resolve_workspace_output(args.path, roots);
       return append_ledger(target, { type: args.type, payload: args.payload }, { reject_hardlinks: true });
+    }
+    case 'orix.agents.roles':
+      return { schema_version: 'orix.agent-roles.v1', roles: list_agent_roles() };
+    case 'orix.agents.skills': {
+      const workspace = await resolve_workspace_path(args.workspace, roots, { kind: 'directory' });
+      return list_agent_skills({ workspace: workspace.path });
+    }
+    case 'orix.agents.providers':
+      return { schema_version: 'orix.agent-providers.v1', providers: list_agent_providers({ environment: options.environment ?? process.env }) };
+    case 'orix.agents.run': {
+      const workspace = await resolve_workspace_path(args.workspace, roots, { kind: 'directory' });
+      const provider = args.provider ?? (options.environment ?? process.env).ORIX_AI_PROVIDER;
+      if (!provider) throw new TypeError('Choose provider or configure ORIX_AI_PROVIDER before running an agent task');
+      return run_agent_task({
+        workspace: workspace.path,
+        task: args.task,
+        provider,
+        model: args.model,
+        base_url: args.base_url,
+        roles: args.roles,
+        skill_overrides: args.skill_overrides ?? {},
+        context: args.context ?? '',
+        max_parallel_agents: args.max_parallel_agents ?? 3,
+        timeout_ms: args.timeout_ms ?? 30000,
+        max_output_tokens: args.max_output_tokens ?? 1200,
+        remember: args.remember ?? true,
+        environment: options.environment ?? process.env,
+        fetch_impl: options.fetch_impl,
+      });
+    }
+    case 'orix.agents.memory': {
+      const workspace = await resolve_workspace_path(args.workspace, roots, { kind: 'directory' });
+      const memory = await read_agent_memory(workspace.path);
+      return { ...memory, records: memory.records.slice(- (args.limit ?? 20)) };
+    }
+    case 'orix.automation.plan.create': {
+      const workspace = await resolve_workspace_path(args.workspace, roots, { kind: 'directory' });
+      return create_automation_plan({ workspace: workspace.path, title: args.title, steps: args.steps });
+    }
+    case 'orix.automation.plan.approve': {
+      const workspace = await resolve_workspace_path(args.workspace, roots, { kind: 'directory' });
+      return approve_automation_plan({ workspace: workspace.path, plan_id: args.plan_id, approved_by: args.approved_by });
+    }
+    case 'orix.automation.plan.execute': {
+      const workspace = await resolve_workspace_path(args.workspace, roots, { kind: 'directory' });
+      return execute_automation_plan({ workspace: workspace.path, plan_id: args.plan_id, approval_token: args.approval_token });
+    }
+    case 'orix.automation.plan.get': {
+      const workspace = await resolve_workspace_path(args.workspace, roots, { kind: 'directory' });
+      return get_automation_plan({ workspace: workspace.path, plan_id: args.plan_id });
     }
     default:
       throw new TypeError('Unknown ORIX tool: ' + name);
