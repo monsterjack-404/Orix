@@ -24,12 +24,12 @@ async function workspace(t) {
   return directory;
 }
 
-test('agent catalog is deterministic and never exposes provider secrets', () => {
+test('agent catalog is deterministic and never exposes provider secrets', async () => {
   const providers = list_agent_providers({ environment: { GROQ_API_KEY: 'do-not-print-this' } });
   assert.ok(providers.some(provider => provider.id === 'groq' && provider.configured));
   assert.equal(JSON.stringify(providers).includes('do-not-print-this'), false);
   assert.ok(list_agent_roles().some(role => role.id === 'security_reviewer'));
-  assert.ok(list_agent_skills().skills.some(skill => skill.id === 'security-review'));
+  assert.ok((await list_agent_skills()).skills.some(skill => skill.id === 'security-review'));
   assert.equal(AGENT_SYSTEM_VERSION, '0.1.0');
 });
 
