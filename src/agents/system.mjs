@@ -130,7 +130,7 @@ async function safe_workspace_target(workspace, relative, kind) {
 function resolve_provider(provider_id, options = {}) {
   const environment = options.environment ?? process.env;
   const provider = provider_id === 'custom'
-    ? { name: 'Custom OpenAI-compatible endpoint', base_url: environment.ORIX_AI_BASE_URL, key_env: null, requires_key: Boolean(environment.ORIX_AI_API_KEY), default_model: environment.ORIX_AI_MODEL }
+    ? { name: 'Custom OpenAI-compatible endpoint', base_url: environment.ORIX_AI_BASE_URL, key_env: null, requires_key: Boolean(options.api_key ?? environment.ORIX_AI_API_KEY), default_model: environment.ORIX_AI_MODEL }
     : PROVIDERS[provider_id];
   if (!provider) throw new TypeError('Unknown model provider: ' + provider_id);
   if (provider_id === 'custom' && !provider.base_url && !options.base_url) throw new Error('Custom provider requires ORIX_AI_BASE_URL or an explicit base_url');
@@ -278,7 +278,7 @@ async function request_model(provider, messages, options = {}) {
       redirect: 'error',
     });
     const raw = await read_bounded_body(response, options.max_response_bytes ?? MAX_PROVIDER_RESPONSE_BYTES);
-    if (!response.ok) throw new Error('Model provider returned HTTP ' + response.status + ': ' + raw.slice(0, 1200));
+    if (!response.ok) throw new Error('Model provider returned HTTP ' + response.status);
     let payload;
     try { payload = JSON.parse(raw); } catch { throw new Error('Model provider returned invalid JSON'); }
     const content = payload?.choices?.[0]?.message?.content;
@@ -396,7 +396,7 @@ export async function run_agent_task({
     task_id: randomUUID(),
     created_at: new Date().toISOString(),
     provider: { id: provider.provider_id, name: provider.name, model: provider.model, base_url: provider.base_url },
-    orchestration: { planner: true, specialist_roles: [...roles], specialist_count: specialist_results.length, max_parallel_agents, synthesis: true },
+    orchestration: { planner: true, specialist_roles: [...roles], skill_overrides: { ...skill_overrides }, specialist_count: specialist_results.length, max_parallel_agents, synthesis: true },
     plan,
     agents: specialist_results,
     final: synthesis,
