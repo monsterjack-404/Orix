@@ -12,6 +12,20 @@ node src/cli.mjs ledger list ./.orix/evidence.jsonl
 node src/cli.mjs capabilities --json
 ```
 
+
+### Multi-agent assistant
+
+The optional agent system is explicit: discovery commands never contact a model provider. Set a provider credential in the environment, or use a loopback Ollama endpoint, before starting a task.
+
+    node src/cli.mjs agents roles --json
+    node src/cli.mjs agents skills ./workspace --json
+    node src/cli.mjs agents providers --json
+    node src/cli.mjs agents memory ./workspace --json
+    node src/cli.mjs agents run ./workspace "Review this project for security and test gaps" --provider ollama --model llama3.2 --role analyst --role security_reviewer --role test_engineer
+    node src/cli.mjs agents run ./workspace "Plan a migration" --provider groq --model llama-3.3-70b-versatile --no-memory
+
+Supported providers are openai, groq, together, openrouter, ollama and custom. See [Agent System](AGENTS.md) for environment variables, role/skill contracts, workspace memory integrity and privacy. Provider calls send task text, optional context and selected local memory to the configured model endpoint. Do not send secrets or private data unless the provider has been approved for that data. Agent output is advisory and never executed automatically.
+
 ### Investigation cases
 
 ```bash

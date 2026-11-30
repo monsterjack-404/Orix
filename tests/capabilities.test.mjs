@@ -36,7 +36,7 @@ test('capability inventory labels important missing domains instead of claiming 
   const report = build_capability_report();
   const status = id => report.intelligence.find(item => item.id === id)?.status;
   assert.equal(status('dynamic-analysis'), 'planned');
-  assert.equal(status('ai-agent-workflows'), 'planned');
+  assert.equal(status('ai-agent-workflows'), 'partial');
   assert.equal(status('dependency-vulnerability-audit'), 'partial');
   assert.equal(status('android-apk-analysis'), 'partial');
   assert.equal(status('dotnet-analysis'), 'partial');
