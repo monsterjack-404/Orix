@@ -334,6 +334,7 @@ export async function run_agent_task({
   base_url,
   api_key,
   roles = DEFAULT_SPECIALISTS,
+  skill_overrides = {},
   context = '',
   fetch_impl,
   environment = process.env,
@@ -348,6 +349,7 @@ export async function run_agent_task({
     throw new TypeError('roles must contain 1–6 supported specialist role IDs (planner is included automatically)');
   }
   if (new Set(roles).size !== roles.length) throw new TypeError('roles must not contain duplicates');
+  if (!is_object(skill_overrides) || Object.keys(skill_overrides).some(role => !roles.includes(role) || typeof skill_overrides[role] !== 'string')) throw new TypeError('skill_overrides must map selected specialist roles to skill IDs');
   if (!Number.isSafeInteger(max_parallel_agents) || max_parallel_agents < 1 || max_parallel_agents > 6) throw new TypeError('max_parallel_agents must be between 1 and 6');
   const root = await assert_real_directory(workspace);
   const provider = resolve_provider(provider_id, { model, base_url, api_key, environment });
@@ -363,9 +365,10 @@ export async function run_agent_task({
   const plan = extract_plan(plan_text);
 
   const queue = roles.map(role_id => async () => {
-    const skill_id = AGENT_ROLES[role_id].skill;
+    const skill_id = skill_overrides[role_id] ?? AGENT_ROLES[role_id].skill;
     const skill = skill_by_id.get(skill_id);
-    if (!skill) throw new Error('Required built-in skill is missing: ' + skill_id);
+    if (!skill) throw new Error('Selected skill is not registered: ' + skill_id);
+    if (skill.role && skill.role !== role_id) throw new Error('Selected skill ' + skill_id + ' is not compatible with role ' + role_id);
     const response = await request_model(provider, provider_messages(
       'You are a specialist in a multi-agent ORIX review. Provide independent analysis; avoid repeating other roles.',
       build_agent_prompt(role_id, skill, task, context, memory_text, plan),
