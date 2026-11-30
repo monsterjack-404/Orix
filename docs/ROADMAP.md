@@ -158,6 +158,24 @@ This roadmap is a sequence of testable product capabilities, not a promise that 
 - Plugin SDK with capability and trust boundaries.
 - Full documentation, migration guides and maintainer operations.
 
+## Optional Agent Intelligence 0.1 — Implemented vertical slice
+
+**Status: implemented in the agent-system branch; optional and disabled unless explicitly invoked.**
+
+- [x] Multi-agent planner, independently prompted specialist roles and final synthesizer.
+- [x] Reusable built-in role skills and workspace JSON skill manifests; no executable skill loader.
+- [x] OpenAI-compatible model adapters for OpenAI, Groq, Together, OpenRouter, loopback Ollama and explicitly configured custom endpoints.
+- [x] Explicit model request only; provider discovery does not probe endpoints or expose credentials.
+- [x] Bounded planner/specialist/synthesis output, request timeouts, response byte ceiling, role-count ceiling and concurrency ceiling.
+- [x] Workspace-local append-only task memory with sequence, previous digest and SHA-256 verification.
+- [x] Explicitly approved automation plans, one-time approval capability and execution receipts.
+- [x] Static-analysis-only automation allowlist: inspect file, scan directory and scan project; no arbitrary shell, target execution or source editing.
+- [x] CLI, programmatic API and MCP surfaces; tests for provider secret redaction, orchestration fan-out, skill loading, memory tampering, approval gating and path traversal.
+
+**Remaining beyond this slice:** per-role provider/model routing, first-party tool calling with capability-scoped permissions, human approval UI, encrypted/retention-managed memory, remote collaboration, background scheduling, durable job recovery, browser/computer control and autonomous code editing. These require separate threat models and explicit permission design; they are not implied by the current agent system.
+
+**Security boundary:** model calls transfer explicit task/context and selected memory text to the configured endpoint. Model output is advisory and is never executed. Local hash chains are tamper-evident, not tamper-proof. Approval tokens are local capabilities and must be protected.
+
 ## Quality gates for every milestone
 
 1. No empty placeholder modules advertised as features.
