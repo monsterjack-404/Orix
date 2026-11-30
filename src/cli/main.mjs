@@ -26,6 +26,13 @@ import { analyze_har_file, render_har_markdown } from '../network/har.mjs';
 import { analyze_android_package_file, render_android_package_markdown } from '../android/package.mjs';
 import { RIZIN_PROVIDER_MANIFEST, analyze_rizin_imports, analyze_rizin_functions, probe_rizin } from '../providers/rizin.mjs';
 import { render_rizin_imports_markdown, render_rizin_functions_markdown } from '../reports/rizin.mjs';
+import {
+  list_agent_providers,
+  list_agent_roles,
+  list_agent_skills,
+  run_agent_task,
+  read_agent_memory,
+} from '../agents/system.mjs';
 import { audit_project_dependencies, render_vulnerability_audit_markdown } from '../vulnerability/osv.mjs';
 async function write_or_print(content,output_path) {
   if(!output_path){process.stdout.write(content.endsWith('\n')?content:content+'\n');return;}
@@ -51,6 +58,7 @@ function validate_command_flags(command, flags) {
     audit: ['format', 'out', 'max_scan_files', 'max_scan_entries', 'max_scan_depth', 'osv_lookup', 'max_osv_packages', 'max_osv_advisories', 'max_osv_response_bytes', 'timeout_ms'],
     har: ['format', 'out', 'max_har_entries', 'max_har_hosts'],
     android: ['format', 'out', 'max_file_bytes', 'max_archive_entries'],
+    agents: ['format', 'out', 'agent_provider', 'agent_model', 'agent_base_url', 'agent_roles', 'remember_agent_memory'],
   }[command];
   if (!allowed) return;
   const unsupported = Object.keys(flags).filter(key => !allowed.includes(key));
@@ -188,6 +196,43 @@ export async function main(argv=process.argv.slice(2), dependencies = {}) {
   if(parsed.command==='capabilities'){
     if(parsed.target)throw new Error('The capabilities command does not accept a target');
     const report=build_capability_report({mcp_protocol_version:MCP_PROTOCOL_VERSION,mcp_tools:ORIX_MCP_TOOLS});
+    await write_or_print(render_json(report),parsed.flags.out);
+    return 0;
+  }
+  if(parsed.command==='agents'){
+    if(parsed.flags.format&&parsed.flags.format!=='json')throw new Error('agents output currently supports JSON only');
+    let report;
+    if(parsed.agent_action==='roles') report={schema_version:'orix.agent-roles.v1',roles:list_agent_roles()};
+    else if(parsed.agent_action==='skills') report=await list_agent_skills({workspace:parsed.agent_workspace});
+    else if(parsed.agent_action==='providers') report={schema_version:'orix.agent-providers.v1',providers:list_agent_providers()};
+    else if(parsed.agent_action==='memory') report=await read_agent_memory(parsed.agent_workspace);
+    else if(parsed.agent_action==='run'){
+      const provider=parsed.flags.agent_provider??process.env.ORIX_AI_PROVIDER;
+      if(!provider)throw new Error('agents run requires --provider <id> or ORIX_AI_PROVIDER; use agents providers to list endpoints');
+      report=await run_agent_task({
+        workspace:parsed.agent_workspace,
+        task:parsed.agent_task,
+        provider,
+        model:parsed.flags.agent_model,
+        base_url:parsed.flags.agent_base_url,
+        roles:parsed.flags.agent_roles,
+        role_providers:parsed.flags.agent_role_providers,
+        role_models:parsed.flags.agent_role_models,
+        remember:parsed.flags.remember_agent_memory!==false,
+      });
+    } else {
+      report={
+        schema_version:'orix.agents-help.v1',
+        commands:[
+          'orix agents roles',
+          'orix agents skills [workspace]',
+          'orix agents providers',
+          'orix agents memory <workspace>',
+          'orix agents run <workspace> <task> --provider <openai|groq|together|openrouter|ollama|custom> [--model <id>] [--role <role>] [--no-memory]',
+        ],
+        note:'Agent model requests require an explicitly selected provider and configured environment credentials. No network request is made by discovery commands.',
+      };
+    }
     await write_or_print(render_json(report),parsed.flags.out);
     return 0;
   }
