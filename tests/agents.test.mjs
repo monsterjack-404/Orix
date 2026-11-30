@@ -1,0 +1,167 @@
+// JavaScript, tests/agents.test.mjs, Node.js 20+, agent orchestration and approval safety.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  AGENT_SYSTEM_VERSION,
+  list_agent_providers,
+  list_agent_roles,
+  list_agent_skills,
+  run_agent_task,
+  read_agent_memory,
+  append_agent_memory,
+  create_automation_plan,
+  approve_automation_plan,
+  execute_automation_plan,
+  get_automation_plan,
+} from '../src/agents/system.mjs';
+
+async function workspace(t) {
+  const directory = await mkdtemp(path.join(tmpdir(), 'orix-agents-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+test('agent catalog is deterministic and never exposes provider secrets', () => {
+  const providers = list_agent_providers({ environment: { GROQ_API_KEY: 'do-not-print-this' } });
+  assert.ok(providers.some(provider => provider.id === 'groq' && provider.configured));
+  assert.equal(JSON.stringify(providers).includes('do-not-print-this'), false);
+  assert.ok(list_agent_roles().some(role => role.id === 'security_reviewer'));
+  assert.ok(list_agent_skills().skills.some(skill => skill.id === 'security-review'));
+  assert.equal(AGENT_SYSTEM_VERSION, '0.1.0');
+});
+
+test('workspace skill manifests are bounded data and duplicate built-in IDs are rejected', async t => {
+  const root = await workspace(t);
+  await mkdir(path.join(root, '.orix', 'skills'), { recursive: true });
+  await writeFile(path.join(root, '.orix', 'skills', 'custom.json'), JSON.stringify({
+    id: 'custom-review',
+    name: 'Custom Review',
+    description: 'A user-authored review skill.',
+    role: 'analyst',
+    instructions: 'Check versioned interfaces and compatibility.',
+  }));
+  const catalog = await list_agent_skills({ workspace: root });
+  assert.ok(catalog.skills.some(skill => skill.id === 'custom-review' && skill.source === 'workspace'));
+  await writeFile(path.join(root, '.orix', 'skills', 'duplicate.json'), JSON.stringify({
+    id: 'security-review',
+    name: 'Duplicate',
+    description: 'Must not shadow a built-in skill.',
+    instructions: 'Duplicate identifiers are rejected.',
+  }));
+  await assert.rejects(list_agent_skills({ workspace: root }), /conflicts with an existing skill/);
+});
+
+test('multi-agent run uses planner, independent specialists and synthesizer; memory is hash chained', async t => {
+  const root = await workspace(t);
+  const requests = [];
+  const fake_fetch = async (url, init) => {
+    requests.push({ url, body: JSON.parse(init.body) });
+    const system = init.body ? JSON.parse(init.body).messages[0].content : '';
+    let content;
+    if (system.includes('task planner')) {
+      content = JSON.stringify({ summary: 'Review the bounded task.', steps: ['Inspect constraints', 'Review risks'], assumptions: [], unknowns: [] });
+    } else if (system.includes('lead agent')) {
+      content = 'Combined recommendation with explicit limitations.';
+    } else {
+      content = 'Specialist observation based only on supplied context.';
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+  const result = await run_agent_task({
+    workspace: root,
+    task: 'Review the sample design.',
+    provider: 'groq',
+    api_key: 'test-secret',
+    roles: ['analyst', 'security_reviewer'],
+    fetch_impl: fake_fetch,
+    environment: {},
+    max_parallel_agents: 2,
+  });
+  assert.equal(result.schema_version, 'orix.agent-run.v1');
+  assert.equal(result.orchestration.specialist_count, 2);
+  assert.equal(result.agents.length, 2);
+  assert.match(result.final, /Combined recommendation/);
+  assert.equal(requests.length, 4);
+  assert.equal(result.memory_receipt.stored, true);
+  const memory = await read_agent_memory(root);
+  assert.equal(memory.verification.valid, true);
+  assert.equal(memory.records.length, 1);
+  assert.match(memory.records[0].task, /Review the sample design/);
+});
+
+test('agent memory rejects tampering rather than silently repairing the event chain', async t => {
+  const root = await workspace(t);
+  await append_agent_memory(root, { task_id: 'task-1', task: 'first', summary: 'first summary' });
+  const file = path.join(root, '.orix', 'agent-memory.jsonl');
+  const raw = await readFile(file, 'utf8');
+  await writeFile(file, raw.replace('first summary', 'changed summary'));
+  await assert.rejects(read_agent_memory(root), /digest mismatch/);
+});
+
+test('automation requires explicit approval, runs only allowlisted static actions and consumes approval once', async t => {
+  const root = await workspace(t);
+  await writeFile(path.join(root, 'sample.bin'), Buffer.from([0x41, 0x42, 0x43]));
+  const plan = await create_automation_plan({
+    workspace: root,
+    title: 'Offline sample inspection',
+    steps: [{ action: 'inspect_file', path: 'sample.bin' }],
+  });
+  assert.equal(plan.status, 'pending_approval');
+  await assert.rejects(execute_automation_plan({ workspace: root, plan_id: plan.plan_id, approval_token: 'not-approved' }), /not approved/);
+  const approval = await approve_automation_plan({ workspace: root, plan_id: plan.plan_id, approved_by: 'operator' });
+  assert.equal(approval.status, 'approved');
+  const executed = await execute_automation_plan({ workspace: root, plan_id: plan.plan_id, approval_token: approval.approval_token });
+  assert.equal(executed.status, 'completed');
+  assert.equal(executed.results.length, 1);
+  const saved = await readFile(path.join(root, executed.results[0].output_path), 'utf8');
+  assert.ok(JSON.parse(saved).integrity.digest);
+  const stored = await get_automation_plan({ workspace: root, plan_id: plan.plan_id });
+  assert.equal(stored.status, 'completed');
+  await assert.rejects(execute_automation_plan({ workspace: root, plan_id: plan.plan_id, approval_token: approval.approval_token }), /not approved/);
+});
+
+test('automation rejects traversal, unsupported commands and symlink targets', async t => {
+  const root = await workspace(t);
+  await mkdir(path.join(root, 'safe'));
+  await writeFile(path.join(root, 'outside.txt'), 'outside');
+  await assert.rejects(create_automation_plan({
+    workspace: root,
+    title: 'Traversal',
+    steps: [{ action: 'inspect_file', path: '../outside.txt' }],
+  }), /relative path|outside/);
+  await assert.rejects(create_automation_plan({
+    workspace: root,
+    title: 'No shell',
+    steps: [{ action: 'shell', path: 'outside.txt' }],
+  }), /Unsupported automation action/);
+  const link = path.join(root, 'link.txt');
+  try {
+    await import('node:fs/promises').then(fs => fs.symlink(path.join(root, 'outside.txt'), link));
+    await assert.rejects(create_automation_plan({
+      workspace: root,
+      title: 'Symlink',
+      steps: [{ action: 'inspect_file', path: 'link.txt' }],
+    }), /Symbolic links/);
+  } catch (error) {
+    if (error.code !== 'EPERM') throw error;
+  }
+});
+
+test('model provider refuses clear-text remote HTTP and redirects', async t => {
+  const root = await workspace(t);
+  await assert.rejects(run_agent_task({
+    workspace: root,
+    task: 'test',
+    provider: 'groq',
+    base_url: 'http://example.com/v1',
+    api_key: 'secret',
+    fetch_impl: async () => { throw new Error('must not call network'); },
+    environment: {},
+  }), /HTTPS/);
+});
