@@ -110,7 +110,7 @@ test('MCP tools/list exposes the complete local ORIX tool surface', async () => 
   assert.ok(response.result.tools.some(tool => tool.name === 'orix.case.exchange'));
   for (const tool of response.result.tools) {
     assert.ok(tool.annotations, tool.name + ' must advertise safety annotations');
-    assert.equal(tool.annotations.openWorldHint, false);
+    assert.equal(tool.annotations.openWorldHint, tool.name === 'orix.agents.run');
   }
   assert.equal(response.result.tools.find(tool => tool.name === 'orix.inspect_file').annotations.readOnlyHint, true);
   assert.equal(response.result.tools.find(tool => tool.name === 'orix.rizin_functions').annotations.readOnlyHint, true);
