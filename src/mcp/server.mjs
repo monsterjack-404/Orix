@@ -249,7 +249,7 @@ export const ORIX_MCP_TOOLS = Object.freeze([
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     description: 'Export or import a portable case directory after validating member digests and the event chain. Bundles are unsigned and do not embed source samples.',
     inputSchema: { type: 'object', properties: { workspace: { type: 'string', minLength: 1 }, case_id: { type: 'string', minLength: 36, maxLength: 36 }, action: { type: 'string', enum: ['export','import'] }, path: { type: 'string', minLength: 1 } }, required: ['workspace','action','path'], additionalProperties: false },
-  },,
+  },
   {
     name: 'orix.agents.roles',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
