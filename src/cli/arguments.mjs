@@ -3,8 +3,8 @@
 import { OrixError } from '../core/errors.mjs';
 import { DEFAULT_LIMITS } from '../core/limits.mjs';
 
-const VALUE_OPTIONS = new Set(['--format','--out','--ledger','--max-files','--max-directories','--max-entries','--max-depth','--max-nodes','--max-edges','--max-hotspots','--max-read-mib','--max-file-mib','--concurrency','--strings-limit','--executable','--timeout-ms','--max-output-kib','--max-imports','--max-functions','--address','--max-instructions','--max-packages','--max-advisories','--max-network-mib','--max-har-entries','--max-har-hosts','--max-archive-entries']);
-const BOOLEAN_OPTIONS = new Set(['--json','--markdown','--no-strings','--osv','--decompile','--help','-h']);
+const VALUE_OPTIONS = new Set(['--format','--out','--ledger','--max-files','--max-directories','--max-entries','--max-depth','--max-nodes','--max-edges','--max-hotspots','--max-read-mib','--max-file-mib','--concurrency','--strings-limit','--executable','--timeout-ms','--max-output-kib','--max-imports','--max-functions','--address','--max-instructions','--max-packages','--max-advisories','--max-network-mib','--max-har-entries','--max-har-hosts','--max-archive-entries','--provider','--model','--base-url','--role']);
+const BOOLEAN_OPTIONS = new Set(['--json','--markdown','--no-strings','--osv','--decompile','--no-memory','--help','-h']);
 
 function positive_integer(value, option, minimum, maximum) {
   if (!/^\d+$/.test(value)) throw new OrixError('ORIX_CLI_INVALID_NUMBER', `${option} requires a whole-number value`, { details: { value }, recoverable: true });
@@ -27,6 +27,7 @@ export function parse_arguments(argv) {
       else if (token === '--no-strings') result.flags.extract_strings = false;
       else if (token === '--osv') result.flags.osv_lookup = true;
       else if (token === '--decompile') result.flags.rizin_decompile = true;
+      else if (token === '--no-memory') result.flags.remember_agent_memory = false;
       else result.flags.help = true;
       continue;
     }
@@ -74,6 +75,14 @@ export function parse_arguments(argv) {
       else if (token === '--max-har-entries') result.flags.max_har_entries = positive_integer(raw, token, 1, 100_000);
       else if (token === '--max-har-hosts') result.flags.max_har_hosts = positive_integer(raw, token, 1, 10_000);
       else if (token === '--max-archive-entries') result.flags.max_archive_entries = positive_integer(raw, token, 1, 50_000);
+      else if (token === '--provider') result.flags.agent_provider = raw;
+      else if (token === '--model') result.flags.agent_model = raw;
+      else if (token === '--base-url') result.flags.agent_base_url = raw;
+      else if (token === '--role') {
+        result.flags.agent_roles ??= [];
+        if (result.flags.agent_roles.length >= 6) throw new OrixError('ORIX_CLI_AGENT_ROLE_LIMIT', '--role may be supplied at most six times', { recoverable: true });
+        result.flags.agent_roles.push(raw);
+      }
       continue;
     }
     if (token.startsWith('-')) throw new OrixError('ORIX_CLI_UNKNOWN_OPTION', `Unknown option: ${token}`, { recoverable: true });
@@ -86,6 +95,30 @@ export function parse_arguments(argv) {
     result.target = result.positionals.shift() ?? null;
     if (!result.baseline || !result.target) throw new OrixError('ORIX_CLI_COMPARE_ARGUMENTS', 'compare requires baseline and current report paths', { recoverable: true });
     if (result.positionals.length > 0) throw new OrixError('ORIX_CLI_EXTRA_ARGUMENTS', 'compare accepts exactly two report paths', { recoverable: true });
+  }
+  if (result.command === 'agents') {
+    result.agent_action = result.target ?? 'help';
+    result.target = null;
+    if (!['help','roles','skills','providers','memory','run'].includes(result.agent_action)) {
+      throw new OrixError('ORIX_CLI_AGENT_ACTION', 'agents requires roles, skills, providers, memory or run', { recoverable: true });
+    }
+    if (result.agent_action === 'run') {
+      result.agent_workspace = result.positionals.shift() ?? null;
+      result.agent_task = result.positionals.join(' ');
+      result.positionals = [];
+      if (!result.agent_workspace || !result.agent_task.trim()) {
+        throw new OrixError('ORIX_CLI_AGENT_INPUT', 'agents run requires <workspace> and a task description', { recoverable: true });
+      }
+    } else if (result.agent_action === 'memory') {
+      result.agent_workspace = result.positionals.shift() ?? null;
+      if (!result.agent_workspace || result.positionals.length > 0) {
+        throw new OrixError('ORIX_CLI_AGENT_INPUT', 'agents memory requires exactly one workspace path', { recoverable: true });
+      }
+    } else if (result.agent_action === 'skills' && result.positionals.length <= 1) {
+      result.agent_workspace = result.positionals.shift() ?? null;
+    } else if (result.positionals.length > 0) {
+      throw new OrixError('ORIX_CLI_AGENT_ARGUMENTS', 'agents ' + result.agent_action + ' accepts no positional arguments', { recoverable: true });
+    }
   }
   if (result.command === 'providers') {
     result.provider_id = result.target ?? 'list';
