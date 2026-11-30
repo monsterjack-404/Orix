@@ -129,8 +129,11 @@ async function safe_workspace_target(workspace, relative, kind) {
 
 function resolve_provider(provider_id, options = {}) {
   const environment = options.environment ?? process.env;
-  const provider = PROVIDERS[provider_id];
+  const provider = provider_id === 'custom'
+    ? { name: 'Custom OpenAI-compatible endpoint', base_url: environment.ORIX_AI_BASE_URL, key_env: null, requires_key: Boolean(environment.ORIX_AI_API_KEY), default_model: environment.ORIX_AI_MODEL }
+    : PROVIDERS[provider_id];
   if (!provider) throw new TypeError('Unknown model provider: ' + provider_id);
+  if (provider_id === 'custom' && !provider.base_url && !options.base_url) throw new Error('Custom provider requires ORIX_AI_BASE_URL or an explicit base_url');
   const prefix = 'ORIX_' + provider_id.toUpperCase();
   const base_url = options.base_url ?? environment[prefix + '_BASE_URL'] ?? environment.ORIX_AI_BASE_URL ?? provider.base_url;
   const api_key = options.api_key ?? environment[prefix + '_API_KEY'] ?? (provider.key_env ? environment[provider.key_env] : undefined) ?? environment.ORIX_AI_API_KEY ?? '';
@@ -272,6 +275,7 @@ async function request_model(provider, messages, options = {}) {
       },
       body: JSON.stringify({ model: provider.model, messages, temperature: 0.2, max_tokens: max_output_tokens, stream: false }),
       signal: controller.signal,
+      redirect: 'error',
     });
     const raw = await read_bounded_body(response, options.max_response_bytes ?? MAX_PROVIDER_RESPONSE_BYTES);
     if (!response.ok) throw new Error('Model provider returned HTTP ' + response.status + ': ' + raw.slice(0, 1200));
