@@ -110,12 +110,88 @@ test('MCP tools/list exposes the complete local ORIX tool surface', async () => 
   assert.ok(response.result.tools.some(tool => tool.name === 'orix.case.exchange'));
   for (const tool of response.result.tools) {
     assert.ok(tool.annotations, tool.name + ' must advertise safety annotations');
-    assert.equal(tool.annotations.openWorldHint, false);
+    assert.equal(tool.annotations.openWorldHint, tool.name === 'orix.agents.run');
   }
   assert.equal(response.result.tools.find(tool => tool.name === 'orix.inspect_file').annotations.readOnlyHint, true);
   assert.equal(response.result.tools.find(tool => tool.name === 'orix.rizin_functions').annotations.readOnlyHint, true);
   assert.equal(response.result.tools.find(tool => tool.name === 'orix.ledger.append').annotations.readOnlyHint, false);
   assert.equal(response.result.tools.find(tool => tool.name === 'orix.ledger.append').annotations.idempotentHint, false);
+});
+
+test('MCP exposes working agent discovery, model orchestration, memory and approved static automation', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'orix-mcp-agents-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(path.join(root, 'sample.bin'), Buffer.from([0x41, 0x42, 0x43]));
+
+  const roles = await call_orix_tool('orix.agents.roles', {}, { roots: [root] });
+  assert.ok(roles.roles.some(role => role.id === 'security_reviewer'));
+  const skills = await call_orix_tool('orix.agents.skills', { workspace: root }, { roots: [root] });
+  assert.ok(skills.skills.some(skill => skill.id === 'security-review'));
+  const providers = await call_orix_tool('orix.agents.providers', {}, {
+    roots: [root],
+    environment: { GROQ_API_KEY: 'mcp-secret-value' },
+  });
+  assert.ok(providers.providers.some(provider => provider.id === 'groq' && provider.configured));
+  assert.equal(JSON.stringify(providers).includes('mcp-secret-value'), false);
+
+  let model_calls = 0;
+  const fake_fetch = async (_url, init) => {
+    model_calls += 1;
+    const request = JSON.parse(init.body);
+    const system = request.messages[0].content;
+    const content = system.includes('task planner')
+      ? JSON.stringify({ summary: 'Review local sample', steps: ['Inspect sample'], assumptions: [], unknowns: [] })
+      : system.includes('lead agent')
+        ? 'MCP agent synthesis completed.'
+        : 'MCP specialist report.';
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+  const agent = await call_orix_tool('orix.agents.run', {
+    workspace: root,
+    task: 'Review this local sample.',
+    provider: 'groq',
+    roles: ['analyst'],
+    remember: true,
+  }, {
+    roots: [root],
+    environment: { GROQ_API_KEY: 'test-key' },
+    fetch_impl: fake_fetch,
+  });
+  assert.equal(agent.orchestration.specialist_count, 1);
+  assert.match(agent.final, /MCP agent synthesis/);
+  assert.equal(model_calls, 3);
+
+  const memory = await call_orix_tool('orix.agents.memory', { workspace: root }, { roots: [root] });
+  assert.equal(memory.verification.valid, true);
+  assert.equal(memory.records.length, 1);
+
+  const plan = await call_orix_tool('orix.automation.plan.create', {
+    workspace: root,
+    title: 'Inspect local sample',
+    steps: [{ action: 'inspect_file', path: 'sample.bin' }],
+  }, { roots: [root] });
+  assert.equal(plan.status, 'pending_approval');
+  const approval = await call_orix_tool('orix.automation.plan.approve', {
+    workspace: root,
+    plan_id: plan.plan_id,
+    approved_by: 'mcp-test-operator',
+  }, { roots: [root] });
+  assert.equal(approval.status, 'approved');
+  const execution = await call_orix_tool('orix.automation.plan.execute', {
+    workspace: root,
+    plan_id: plan.plan_id,
+    approval_token: approval.approval_token,
+  }, { roots: [root] });
+  assert.equal(execution.status, 'completed');
+  const state = await call_orix_tool('orix.automation.plan.get', {
+    workspace: root,
+    plan_id: plan.plan_id,
+  }, { roots: [root] });
+  assert.equal(state.status, 'completed');
+  assert.equal(JSON.stringify(state).includes(approval.approval_token), false);
 });
 
 test('MCP Rizin tool validates executable argument prefixes before resolving workspace paths', async () => {

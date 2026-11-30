@@ -1,5 +1,5 @@
 // JavaScript, src/agents/system.mjs, Node.js 20+, optional local-first AI agent orchestration.
-import { promises as fs } from 'node:fs';
+import { constants as fs_constants, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { inspect_file } from '../core/inspect.mjs';
@@ -392,7 +392,11 @@ export async function run_agent_task({
       specialist_results[current] = await queue[current]();
     }
   }
-  await Promise.all(Array.from({ length: Math.min(max_parallel_agents, queue.length) }, () => worker()));
+  const worker_outcomes = await Promise.allSettled(
+    Array.from({ length: Math.min(max_parallel_agents, queue.length) }, () => worker()),
+  );
+  const worker_failure = worker_outcomes.find(outcome => outcome.status === 'rejected');
+  if (worker_failure) throw worker_failure.reason;
 
   const synthesis = await request_model(provider, provider_messages(
     'You are the ORIX lead agent. Combine independent specialist reports into one accurate response. Resolve contradictions explicitly. Separate verified input facts, assumptions, recommendations and unresolved work. Never claim tools or tests ran.',
@@ -427,7 +431,18 @@ async function read_json_lines(file, maximum_bytes) {
   try { stats = await fs.lstat(file); }
   catch (error) { if (error.code === 'ENOENT') return []; throw error; }
   if (!stats.isFile() || stats.isSymbolicLink() || stats.nlink > 1 || stats.size > maximum_bytes) throw new Error('Agent memory file is not a safe bounded regular file');
-  const raw = await fs.readFile(file, 'utf8');
+  const nofollow = fs_constants.O_NOFOLLOW ?? 0;
+  const handle = await fs.open(file, fs_constants.O_RDONLY | nofollow);
+  let raw;
+  try {
+    const opened = await handle.stat();
+    if (!opened.isFile() || opened.nlink > 1 || opened.size > maximum_bytes) {
+      throw new Error('Agent memory changed during secure open');
+    }
+    raw = await handle.readFile({ encoding: 'utf8' });
+  } finally {
+    await handle.close();
+  }
   if (!raw) return [];
   return raw.split('\n').filter(Boolean).map((line, index) => {
     let value;
@@ -509,10 +524,13 @@ export async function append_agent_memory(workspace, { task_id, task, summary } 
     if (Buffer.byteLength(line, 'utf8') + (await fs.stat(file).catch(error => error.code === 'ENOENT' ? { size: 0 } : Promise.reject(error))).size > MAX_AGENT_MEMORY_BYTES) {
       throw new Error('Agent memory byte limit reached');
     }
-    const handle = await fs.open(file, 'a', 0o600);
+    const open_flags = fs_constants.O_WRONLY | fs_constants.O_APPEND | fs_constants.O_CREAT | (fs_constants.O_NOFOLLOW ?? 0);
+    const handle = await fs.open(file, open_flags, 0o600);
     try {
       const stats = await handle.stat();
-      if (!stats.isFile() || stats.nlink > 1) throw new Error('Agent memory must be a regular single-link file');
+      if (!stats.isFile() || stats.nlink > 1 || stats.size + Buffer.byteLength(line, 'utf8') > MAX_AGENT_MEMORY_BYTES) {
+        throw new Error('Agent memory must remain a bounded regular single-link file');
+      }
       await handle.writeFile(line);
       await handle.sync();
     } finally { await handle.close(); }
