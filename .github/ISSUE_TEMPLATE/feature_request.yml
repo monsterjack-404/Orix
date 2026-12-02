@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose an improvement or a new capability
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can you not do today, and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include the intended CLI or API shape if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and format references
+      description: Specifications or sample structures that make the behavior testable.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in ORIX behaves incorrectly
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach proprietary or sensitive binaries. Describe the file format and structure instead, or use a minimal synthetic sample.
+        Security vulnerabilities go through private reporting, not this form.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: Expected behavior versus actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The exact command and the smallest input that triggers it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ORIX version
+      description: Output of the CLI version command, or the commit SHA.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Node.js version and OS
+      placeholder: "Node 22.x, Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or error message
+      render: shell
