@@ -5,13 +5,15 @@
 // text exported as `allow_marker` to that line.
 
 import { spawnSync } from 'node:child_process';
-import { promises as fs } from 'node:fs';
+import { constants as fs_constants, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const project_root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const max_file_bytes = 2 * 1024 * 1024;
 const binary_probe_bytes = 8000;
+// O_NOFOLLOW is undefined on Windows; symlinks are then rejected by the handle's own stat check below.
+const read_flags = fs_constants.O_RDONLY | (fs_constants.O_NOFOLLOW ?? 0);
 
 export const allow_marker = 'orix-secret-scan: allow';
 
@@ -41,6 +43,26 @@ export function find_secret_matches(text) {
   return matches;
 }
 
+/**
+ * Read one tracked file through a single open handle, so the type and size checks apply to the
+ * same file that is read. Returns null for anything that should be skipped.
+ */
+async function read_scannable_file(absolute) {
+  let handle;
+  try {
+    handle = await fs.open(absolute, read_flags);
+    const stats = await handle.stat();
+    if (!stats.isFile() || stats.size > max_file_bytes) return null;
+    const buffer = await handle.readFile();
+    if (buffer.subarray(0, binary_probe_bytes).includes(0)) return null;
+    return buffer;
+  } catch {
+    return null;
+  } finally {
+    await handle?.close();
+  }
+}
+
 async function main() {
   const listing = spawnSync('git', ['ls-files', '-z'], {
     cwd: project_root,
@@ -56,20 +78,8 @@ async function main() {
   let scanned = 0;
   let skipped = 0;
   for (const relative of files) {
-    const absolute = path.join(project_root, relative);
-    let stats;
-    try {
-      stats = await fs.lstat(absolute);
-    } catch {
-      skipped += 1;
-      continue;
-    }
-    if (!stats.isFile() || stats.size > max_file_bytes) {
-      skipped += 1;
-      continue;
-    }
-    const buffer = await fs.readFile(absolute);
-    if (buffer.subarray(0, binary_probe_bytes).includes(0)) {
+    const buffer = await read_scannable_file(path.join(project_root, relative));
+    if (buffer === null) {
       skipped += 1;
       continue;
     }
