@@ -15,9 +15,10 @@ Branch: `chore/community-health-and-progress-record` (from `main` at `6ea6555`).
 | ADR folder and ADR 0001 | Implemented | |
 | CLAUDE.md | Implemented | |
 | Roadmap link from README | Verified (already present) | README's Roadmap section already links `docs/ROADMAP.md`. No change needed. |
+| Open PR triage map (`docs/PR_TRIAGE.md`) | Implemented | Based on titles and draft flags only; no PR code was reviewed. |
 | Secret-scan workflow | Blocked | The push token lacks the GitHub `workflows` permission, so the workflow file was not added. |
 
-Not yet verified: whether `scripts/check-docs.mjs` and existing CI stay green with these additions. The CI run on the pull request is the evidence.
+CI: on this pull request, all 15 existing checks (Node 20/22/24, Linux Bubblewrap isolation, Windows and macOS smoke, CodeQL) completed successfully on commit `269d13c`. Later commits only add documentation and should be re-checked on the final head.
 
 ## Claude for Open Source review (2026-12-01)
 
@@ -44,3 +45,4 @@ Conclusion: ORIX does not currently qualify, mainly because of the two-year acco
 - Signed, reproducible releases and a published SBOM artifact (needs workflow files)
 - Pre-commit hooks
 - Agent, skills and provider features: blocked on the decision about PR #120
+- Resolution of the open PR backlog (see `docs/PR_TRIAGE.md`; needs maintainer decisions)
