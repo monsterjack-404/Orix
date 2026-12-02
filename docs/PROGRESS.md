@@ -4,21 +4,32 @@ A running, honest record of upgrade work. Status labels: Implemented, Tested, Ve
 
 ## 2026-12-01: community health and governance baseline
 
-Branch: `chore/community-health-and-progress-record` (from `main` at `6ea6555`).
+Merged as PR #121 (squash, `a791640`). All 15 CI checks passed on the final head before merge.
 
 | Item | Status | Note |
 | --- | --- | --- |
-| CODE_OF_CONDUCT.md | Implemented | Not run through any automated check. |
-| Issue templates (bug, feature, question) and config | Implemented | YAML not yet rendered on GitHub; confirm after merge. |
-| Pull request template | Implemented | |
+| CODE_OF_CONDUCT.md | Verified (merged, CI green) | Documentation only. |
+| Issue templates (bug, feature, question) and config | Implemented | YAML not yet seen rendered on GitHub; confirm by opening the New issue page. |
+| Pull request template | Implemented | Confirm by opening a new PR. |
 | .env.example | Implemented | Documents that core ORIX needs no env vars. |
 | ADR folder and ADR 0001 | Implemented | |
 | CLAUDE.md | Implemented | |
-| Roadmap link from README | Verified (already present) | README's Roadmap section already links `docs/ROADMAP.md`. No change needed. |
 | Open PR triage map (`docs/PR_TRIAGE.md`) | Implemented | Based on titles and draft flags only; no PR code was reviewed. |
-| Secret-scan workflow | Blocked | The push token lacks the GitHub `workflows` permission, so the workflow file was not added. |
+| Roadmap link from README | Verified (already present) | README's Roadmap section links `docs/ROADMAP.md`. |
 
-CI: on this pull request, all 15 existing checks (Node 20/22/24, Linux Bubblewrap isolation, Windows and macOS smoke, CodeQL) completed successfully on commit `269d13c`. Later commits only add documentation and should be re-checked on the final head.
+## 2026-12-02: secret pattern gate
+
+Branch: `ci/secret-scan-and-commit-lint`.
+
+| Item | Status | Note |
+| --- | --- | --- |
+| `scripts/check-secrets.mjs` wired into `npm run check` | Implemented | Status becomes Tested/Verified only after CI on the pull request passes on the final head. |
+| `tests/check-secrets.test.mjs` | Implemented | Not run locally; CI is the evidence. |
+| Standalone secret-scan workflow file | Blocked | The push token lacks the GitHub `workflows` permission. The gate runs inside the existing CI `npm run check` step instead. |
+
+## Dependabot PRs #118 and #119
+
+Not merged. The `CodeQL / JavaScript` check failed on both. Each bumps only one of `codeql-action/init` or `codeql-action/analyze`, so merging them separately likely leaves mismatched versions (the failure log was not inspected, so this is an inference). A combined bump edits a workflow file, which is Blocked for the same permission reason.
 
 ## Claude for Open Source review (2026-12-01)
 
@@ -39,10 +50,9 @@ Conclusion: ORIX does not currently qualify, mainly because of the two-year acco
 
 ## Not implemented yet
 
-- Secret-scan workflow (see Blocked above)
 - Conventional Commits enforcement in CI (needs a workflow file)
-- Coverage threshold gate (currently a summary only)
+- Coverage threshold gate (currently a summary only; the current coverage level has not been measured)
 - Signed, reproducible releases and a published SBOM artifact (needs workflow files)
-- Pre-commit hooks
+- Pre-commit hooks (git hooks need an executable bit that the GitHub contents API cannot set)
 - Agent, skills and provider features: blocked on the decision about PR #120
 - Resolution of the open PR backlog (see `docs/PR_TRIAGE.md`; needs maintainer decisions)
