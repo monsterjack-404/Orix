@@ -12,7 +12,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const project_root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const max_file_bytes = 2 * 1024 * 1024;
 const binary_probe_bytes = 8000;
-// O_NOFOLLOW is undefined on Windows; symlinks are then rejected by the handle's own stat check below.
+// O_NOFOLLOW makes opening a symlink fail on POSIX. It is undefined on Windows, where a tracked
+// symlink would be followed and its target scanned instead.
 const read_flags = fs_constants.O_RDONLY | (fs_constants.O_NOFOLLOW ?? 0);
 
 export const allow_marker = 'orix-secret-scan: allow';
