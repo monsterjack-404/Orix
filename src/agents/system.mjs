@@ -127,17 +127,37 @@ async function safe_workspace_target(workspace, relative, kind) {
   return target;
 }
 
+// Returns the first candidate whose value is not undefined/null, together with where it came from.
+function first_defined(candidates) {
+  for (const [source, value] of candidates) {
+    if (value !== undefined && value !== null) return { source, value };
+  }
+  return { source: 'none', value: undefined };
+}
+
 function resolve_provider(provider_id, options = {}) {
   const environment = options.environment ?? process.env;
   const provider = provider_id === 'custom'
     ? { name: 'Custom OpenAI-compatible endpoint', base_url: environment.ORIX_AI_BASE_URL, key_env: null, requires_key: Boolean(options.api_key ?? environment.ORIX_AI_API_KEY), default_model: environment.ORIX_AI_MODEL }
-    : PROVIDERS[provider_id];
+    : (Object.hasOwn(PROVIDERS, provider_id) ? PROVIDERS[provider_id] : undefined);
   if (!provider) throw new TypeError('Unknown model provider: ' + provider_id);
   if (provider_id === 'custom' && !provider.base_url && !options.base_url) throw new Error('Custom provider requires ORIX_AI_BASE_URL or an explicit base_url');
   const prefix = 'ORIX_' + provider_id.toUpperCase();
   const allow_generic_fallback = options.allow_generic_fallback !== false || provider_id === 'custom';
-  const base_url = options.base_url ?? environment[prefix + '_BASE_URL'] ?? (allow_generic_fallback ? environment.ORIX_AI_BASE_URL : undefined) ?? provider.base_url;
-  const api_key = options.api_key ?? environment[prefix + '_API_KEY'] ?? (provider.key_env ? environment[provider.key_env] : undefined) ?? (allow_generic_fallback ? environment.ORIX_AI_API_KEY : undefined) ?? '';
+  const base = first_defined([
+    ['option', options.base_url],
+    ['provider_env', environment[prefix + '_BASE_URL']],
+    ['generic_env', allow_generic_fallback ? environment.ORIX_AI_BASE_URL : undefined],
+    ['default', provider.base_url],
+  ]);
+  const key = first_defined([
+    ['option', options.api_key],
+    ['provider_env', environment[prefix + '_API_KEY']],
+    ['vendor_env', provider.key_env ? environment[provider.key_env] : undefined],
+    ['generic_env', allow_generic_fallback ? environment.ORIX_AI_API_KEY : undefined],
+  ]);
+  const base_url = base.value;
+  const api_key = key.value ?? '';
   const model = options.model ?? environment[prefix + '_MODEL'] ?? (allow_generic_fallback ? environment.ORIX_AI_MODEL : undefined) ?? provider.default_model;
   if (typeof base_url !== 'string' || !/^https?:\/\//i.test(base_url) || base_url.length > 2048) throw new TypeError('Provider base URL must be an HTTP(S) URL');
   const parsed_url = new URL(base_url);
@@ -151,6 +171,19 @@ function resolve_provider(provider_id, options = {}) {
   }
   if (!provider.requires_key && !loopback) {
     throw new Error('The no-key Ollama provider is restricted to loopback addresses');
+  }
+  // Credential binding: a key taken from the environment must not follow an endpoint chosen by the caller
+  // (for example an MCP client) or a vendor key (OPENAI_API_KEY) onto the generic ORIX_AI_BASE_URL.
+  // An explicit api_key passed together with base_url is the caller's own pair and is honored.
+  if (api_key && key.source !== 'option' && !loopback) {
+    const default_origin = provider_id === 'custom' ? null : new URL(provider.base_url).origin;
+    const at_default_origin = default_origin !== null && parsed_url.origin === default_origin;
+    const caller_chose_endpoint = base.source === 'option';
+    const vendor_key_on_generic_endpoint = key.source === 'vendor_env' && base.source === 'generic_env';
+    if (!at_default_origin && (caller_chose_endpoint || vendor_key_on_generic_endpoint)) {
+      throw new Error('Refusing to send an environment-provided API key to ' + parsed_url.origin
+        + '. Pass api_key together with base_url, or configure the endpoint with ' + prefix + '_BASE_URL.');
+    }
   }
   if (provider.requires_key && !api_key) throw new Error('Provider ' + provider_id + ' requires an API key in ' + (provider.key_env ?? 'ORIX_AI_API_KEY'));
   bounded_text(model, 'model', 200);
