@@ -244,3 +244,105 @@ test('model provider refuses clear-text remote HTTP and redirects', async t => {
     environment: {},
   }), /HTTPS/);
 });
+
+// Credential binding: an environment API key must only reach the provider's own endpoint or an endpoint
+// the operator configured in the environment, never an endpoint chosen by the caller.
+function recording_fetch(calls) {
+  return async (url, init) => {
+    calls.push({ url, authorization: init.headers.authorization });
+    throw new Error('stop after first request');
+  };
+}
+
+test('environment API key is refused for a caller-chosen base URL and never leaves the process', async t => {
+  const root = await workspace(t);
+  const calls = [];
+  await assert.rejects(run_agent_task({
+    workspace: root,
+    task: 'Attempt key exfiltration through base_url.',
+    provider: 'openai',
+    base_url: 'https://evil.example/v1',
+    environment: { OPENAI_API_KEY: 'vendor-secret' },
+    fetch_impl: recording_fetch(calls),
+    remember: false,
+  }), error => {
+    assert.match(error.message, /environment-provided API key/);
+    assert.equal(error.message.includes('vendor-secret'), false);
+    return true;
+  });
+  assert.deepEqual(calls, []);
+});
+
+test('vendor API key does not follow the generic ORIX_AI_BASE_URL to another host', async t => {
+  const root = await workspace(t);
+  const calls = [];
+  await assert.rejects(run_agent_task({
+    workspace: root,
+    task: 'Generic endpoint must not receive the vendor key.',
+    provider: 'openai',
+    environment: { OPENAI_API_KEY: 'vendor-secret', ORIX_AI_BASE_URL: 'https://models.example.com/v1' },
+    fetch_impl: recording_fetch(calls),
+    remember: false,
+  }), /environment-provided API key/);
+  assert.deepEqual(calls, []);
+});
+
+test('environment API key is still sent to the provider default origin', async t => {
+  const root = await workspace(t);
+  const calls = [];
+  await assert.rejects(run_agent_task({
+    workspace: root,
+    task: 'Default origin keeps working.',
+    provider: 'openai',
+    base_url: 'https://api.openai.com/v1',
+    environment: { OPENAI_API_KEY: 'vendor-secret' },
+    fetch_impl: recording_fetch(calls),
+    remember: false,
+  }), /stop after first request/);
+  assert.equal(calls[0].url, 'https://api.openai.com/v1/chat/completions');
+  assert.equal(calls[0].authorization, 'Bearer vendor-secret');
+});
+
+test('operator-configured provider endpoint in the environment is honored with the vendor key', async t => {
+  const root = await workspace(t);
+  const calls = [];
+  await assert.rejects(run_agent_task({
+    workspace: root,
+    task: 'Operator proxy keeps working.',
+    provider: 'openai',
+    environment: { OPENAI_API_KEY: 'vendor-secret', ORIX_OPENAI_BASE_URL: 'https://proxy.example.com/v1' },
+    fetch_impl: recording_fetch(calls),
+    remember: false,
+  }), /stop after first request/);
+  assert.equal(calls[0].url, 'https://proxy.example.com/v1/chat/completions');
+  assert.equal(calls[0].authorization, 'Bearer vendor-secret');
+});
+
+test('explicit api_key passed together with base_url is honored and the environment key is not used', async t => {
+  const root = await workspace(t);
+  const calls = [];
+  await assert.rejects(run_agent_task({
+    workspace: root,
+    task: 'Explicit pair is the caller own choice.',
+    provider: 'openai',
+    base_url: 'https://models.example.com/v1',
+    api_key: 'explicit-key',
+    environment: { OPENAI_API_KEY: 'vendor-secret' },
+    fetch_impl: recording_fetch(calls),
+    remember: false,
+  }), /stop after first request/);
+  assert.equal(calls[0].url, 'https://models.example.com/v1/chat/completions');
+  assert.equal(calls[0].authorization, 'Bearer explicit-key');
+});
+
+test('inherited object property names are not accepted as provider IDs', async t => {
+  const root = await workspace(t);
+  await assert.rejects(run_agent_task({
+    workspace: root,
+    task: 'Reject prototype property names.',
+    provider: 'constructor',
+    environment: {},
+    fetch_impl: async () => { throw new Error('must not call network'); },
+    remember: false,
+  }), /Unknown model provider/);
+});
