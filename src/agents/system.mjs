@@ -18,6 +18,8 @@ export const MAX_AGENT_MEMORY_RECORDS = 500;
 export const MAX_AUTOMATION_STEPS = 8;
 export const MAX_PROVIDER_RESPONSE_BYTES = 1024 * 1024;
 
+const LOCK_STALE_AFTER_MS = 10 * 60 * 1000;
+
 const PROVIDERS = Object.freeze({
   openai: { name: 'OpenAI', base_url: 'https://api.openai.com/v1', key_env: 'OPENAI_API_KEY', requires_key: true, default_model: 'gpt-4o-mini' },
   groq: { name: 'Groq', base_url: 'https://api.groq.com/openai/v1', key_env: 'GROQ_API_KEY', requires_key: true, default_model: 'llama-3.3-70b-versatile' },
@@ -89,16 +91,22 @@ async function assert_real_directory(directory) {
   return resolved;
 }
 
+// Create-then-verify: mkdir first so there is no window between an existence check and the creation.
 async function ensure_private_directory(directory) {
   try {
-    const stats = await fs.lstat(directory);
-    if (!stats.isDirectory() || stats.isSymbolicLink()) throw new Error('ORIX agent state directory is not a real directory');
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
     await fs.mkdir(directory, { mode: 0o700 });
-    const stats = await fs.lstat(directory);
-    if (!stats.isDirectory() || stats.isSymbolicLink()) throw new Error('ORIX agent state directory changed during creation');
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
   }
+  const stats = await fs.lstat(directory);
+  if (!stats.isDirectory() || stats.isSymbolicLink()) throw new Error('ORIX agent state directory is not a real directory');
+}
+
+// Called on a path that was just opened. O_NOFOLLOW already refuses symlinks on POSIX; this also covers
+// platforms where that flag is unavailable.
+async function reject_symlink_path(file, message) {
+  const link_stats = await fs.lstat(file);
+  if (link_stats.isSymbolicLink()) throw new Error(message);
 }
 
 async function safe_workspace_target(workspace, relative, kind) {
@@ -229,6 +237,26 @@ export function list_agent_roles() {
   return ROLE_IDS.map(id => ({ id, title: AGENT_ROLES[id].title, skill: AGENT_ROLES[id].skill }));
 }
 
+// Opens a skill manifest once, checks the opened handle, and reads it. Symlinks are refused.
+async function read_skill_manifest_text(file, maximum_bytes) {
+  const failure = 'Custom skill must be a small regular JSON file';
+  let handle;
+  try {
+    handle = await fs.open(file, fs_constants.O_RDONLY | (fs_constants.O_NOFOLLOW ?? 0));
+  } catch (error) {
+    if (error.code === 'ELOOP') throw new Error(failure);
+    throw error;
+  }
+  try {
+    const stats = await handle.stat();
+    if (!stats.isFile() || stats.size > maximum_bytes) throw new Error(failure);
+    await reject_symlink_path(file, failure);
+    return await handle.readFile({ encoding: 'utf8' });
+  } finally {
+    await handle.close();
+  }
+}
+
 export async function list_agent_skills({ workspace = null } = {}) {
   const skills = BUILTIN_SKILLS.map(skill => ({ ...skill, source: 'builtin' }));
   if (!workspace) return { schema_version: 'orix.agent-skills.v1', skills };
@@ -249,10 +277,7 @@ export async function list_agent_skills({ workspace = null } = {}) {
     if (entries.length > 40) throw new Error('Custom skill directory exceeds 40 entries');
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
       if (!entry.isFile() || entry.isSymbolicLink() || !entry.name.endsWith('.json')) continue;
-      const file = path.join(directory, entry.name);
-      const file_stats = await fs.lstat(file);
-      if (!file_stats.isFile() || file_stats.isSymbolicLink() || file_stats.size > 16 * 1024) throw new Error('Custom skill must be a small regular JSON file');
-      const manifest = JSON.parse(await fs.readFile(file, 'utf8'));
+      const manifest = JSON.parse(await read_skill_manifest_text(path.join(directory, entry.name), 16 * 1024));
       validate_skill_manifest(manifest);
       if (skills.some(item => item.id === manifest.id)) throw new Error('Custom skill ID conflicts with an existing skill: ' + manifest.id);
       skills.push({ ...manifest, source: 'workspace' });
@@ -490,18 +515,20 @@ export async function run_agent_task({
 }
 
 async function read_json_lines(file, maximum_bytes) {
-  let stats;
-  try { stats = await fs.lstat(file); }
-  catch (error) { if (error.code === 'ENOENT') return []; throw error; }
-  if (!stats.isFile() || stats.isSymbolicLink() || stats.nlink > 1 || stats.size > maximum_bytes) throw new Error('Agent memory file is not a safe bounded regular file');
-  const nofollow = fs_constants.O_NOFOLLOW ?? 0;
-  const handle = await fs.open(file, fs_constants.O_RDONLY | nofollow);
+  const failure = 'Agent memory file is not a safe bounded regular file';
+  let handle;
+  try {
+    handle = await fs.open(file, fs_constants.O_RDONLY | (fs_constants.O_NOFOLLOW ?? 0));
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    if (error.code === 'ELOOP') throw new Error(failure);
+    throw error;
+  }
   let raw;
   try {
     const opened = await handle.stat();
-    if (!opened.isFile() || opened.nlink > 1 || opened.size > maximum_bytes) {
-      throw new Error('Agent memory changed during secure open');
-    }
+    if (!opened.isFile() || opened.nlink > 1 || opened.size > maximum_bytes) throw new Error(failure);
+    await reject_symlink_path(file, failure);
     raw = await handle.readFile({ encoding: 'utf8' });
   } finally {
     await handle.close();
@@ -530,14 +557,41 @@ function verify_memory_records(records) {
   return { valid: true, records: records.length, head: previous_hash };
 }
 
-async function with_lock(lock_path, operation) {
-  let handle;
+// A lock is stale only when it is readable, older than LOCK_STALE_AFTER_MS, and its owning process no
+// longer exists on this host. Anything else (fresh, unreadable, live owner, no pid) is treated as held.
+async function lock_is_stale(lock_path) {
+  let info;
+  try { info = JSON.parse(await fs.readFile(lock_path, 'utf8')); } catch { return false; }
+  const created = Date.parse(info?.created_at ?? '');
+  if (!Number.isFinite(created) || Date.now() - created < LOCK_STALE_AFTER_MS) return false;
+  const pid = info?.pid;
+  if (!Number.isSafeInteger(pid) || pid < 1) return false;
   try {
-    handle = await fs.open(lock_path, 'wx', 0o600);
+    process.kill(pid, 0);
+    return false;
   } catch (error) {
-    if (error.code === 'EEXIST') throw new Error('Agent state is locked by another process; retry after the active operation finishes');
-    throw error;
+    return error.code === 'ESRCH';
   }
+}
+
+async function acquire_lock(lock_path) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await fs.open(lock_path, 'wx', 0o600);
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (attempt === 0 && await lock_is_stale(lock_path)) {
+        await fs.unlink(lock_path).catch(() => {});
+        continue;
+      }
+      throw new Error('Agent state is locked by another process; retry after the active operation finishes');
+    }
+  }
+  throw new Error('Agent state is locked by another process; retry after the active operation finishes');
+}
+
+async function with_lock(lock_path, operation) {
+  const handle = await acquire_lock(lock_path);
   try { await handle.writeFile(JSON.stringify({ pid: process.pid, created_at: new Date().toISOString() })); await handle.sync(); return await operation(); }
   finally {
     await handle.close().catch(() => {});
@@ -584,16 +638,15 @@ export async function append_agent_memory(workspace, { task_id, task, summary } 
     };
     const record = { ...body, digest: sha256(canonical_json(body)) };
     const line = JSON.stringify(record) + '\n';
-    if (Buffer.byteLength(line, 'utf8') + (await fs.stat(file).catch(error => error.code === 'ENOENT' ? { size: 0 } : Promise.reject(error))).size > MAX_AGENT_MEMORY_BYTES) {
-      throw new Error('Agent memory byte limit reached');
-    }
+    const line_bytes = Buffer.byteLength(line, 'utf8');
     const open_flags = fs_constants.O_WRONLY | fs_constants.O_APPEND | fs_constants.O_CREAT | (fs_constants.O_NOFOLLOW ?? 0);
     const handle = await fs.open(file, open_flags, 0o600);
     try {
       const stats = await handle.stat();
-      if (!stats.isFile() || stats.nlink > 1 || stats.size + Buffer.byteLength(line, 'utf8') > MAX_AGENT_MEMORY_BYTES) {
+      if (!stats.isFile() || stats.nlink > 1 || stats.size + line_bytes > MAX_AGENT_MEMORY_BYTES) {
         throw new Error('Agent memory must remain a bounded regular single-link file');
       }
+      await reject_symlink_path(file, 'Agent memory must remain a bounded regular single-link file');
       await handle.writeFile(line);
       await handle.sync();
     } finally { await handle.close(); }
@@ -614,15 +667,19 @@ async function read_plan(workspace, plan_id) {
     }
   }
   const file = path.join(directory, plan_id + '.json');
-  const stats = await fs.lstat(file);
-  if (!stats.isFile() || stats.isSymbolicLink() || stats.nlink > 1 || stats.size > 64 * 1024) throw new Error('Automation plan file is not a safe bounded regular file');
-  const handle = await fs.open(file, fs_constants.O_RDONLY | (fs_constants.O_NOFOLLOW ?? 0));
+  const failure = 'Automation plan file is not a safe bounded regular file';
+  let handle;
+  try {
+    handle = await fs.open(file, fs_constants.O_RDONLY | (fs_constants.O_NOFOLLOW ?? 0));
+  } catch (error) {
+    if (error.code === 'ELOOP') throw new Error(failure);
+    throw error;
+  }
   let raw;
   try {
     const opened = await handle.stat();
-    if (!opened.isFile() || opened.nlink > 1 || opened.size > 64 * 1024) {
-      throw new Error('Automation plan changed during secure open');
-    }
+    if (!opened.isFile() || opened.nlink > 1 || opened.size > 64 * 1024) throw new Error(failure);
+    await reject_symlink_path(file, failure);
     raw = await handle.readFile({ encoding: 'utf8' });
   } finally {
     await handle.close();
