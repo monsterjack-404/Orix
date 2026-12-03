@@ -58,7 +58,7 @@ function validate_command_flags(command, flags) {
     audit: ['format', 'out', 'max_scan_files', 'max_scan_entries', 'max_scan_depth', 'osv_lookup', 'max_osv_packages', 'max_osv_advisories', 'max_osv_response_bytes', 'timeout_ms'],
     har: ['format', 'out', 'max_har_entries', 'max_har_hosts'],
     android: ['format', 'out', 'max_file_bytes', 'max_archive_entries'],
-    agents: ['format', 'out', 'agent_provider', 'agent_model', 'agent_base_url', 'agent_roles', 'remember_agent_memory'],
+    agents: ['format', 'out', 'agent_provider', 'agent_model', 'agent_base_url', 'agent_roles', 'agent_role_providers', 'agent_role_models', 'remember_agent_memory'],
   }[command];
   if (!allowed) return;
   const unsupported = Object.keys(flags).filter(key => !allowed.includes(key));
