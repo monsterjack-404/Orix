@@ -1,9 +1,38 @@
 {
   "name": "@orix/cli",
   "version": "0.5.0",
-  "description": "ORIX — Open Research & Intelligence eXplorer: local-first artifact and repository intelligence",
+  "description": "ORIX — Open Research & Intelligence eXplorer: local-first static analysis for binaries, Android APK/AAB, firmware and source code, with SBOM, SARIF and MCP support",
   "type": "module",
   "private": true,
+  "keywords": [
+    "orix",
+    "static-analysis",
+    "reverse-engineering",
+    "binary-analysis",
+    "pe",
+    "elf",
+    "mach-o",
+    "webassembly",
+    "android",
+    "apk",
+    "dex",
+    "firmware",
+    "sbom",
+    "cyclonedx",
+    "sarif",
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "nodejs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/monsterjack-404/Orix.git"
+  },
+  "homepage": "https://github.com/monsterjack-404/Orix#readme",
+  "bugs": {
+    "url": "https://github.com/monsterjack-404/Orix/issues"
+  },
   "engines": {
     "node": ">=20.11"
   },
