@@ -44,6 +44,26 @@ Merged as PR #120 (squash, `970decb`) on the maintainer's instruction. Every che
 
 CodeQL on this PR initially failed with two "Insecure temporary file" alerts and one "Network data written to file" warning. The temp-file source was an existing test (`tests/osv-cli.test.mjs`) that wrote its report to a predictable name in the shared OS temp directory; CodeQL followed it through `argv` into the agent workspace argument. The test now writes inside its own `mkdtemp` directory. The "Network data written to file" warning (the user-chosen `--out` report path, `wx` flag, mode 0600) is intended behavior and was left as is.
 
+## 2026-12-04: inactive workflow templates
+
+Merged as PRs #126 and #127. They live in `docs/ci-templates/` because the push token cannot write `.github/workflows/`. A maintainer activates one by renaming it into `.github/workflows/` on GitHub (see `docs/ci-templates/README.md`).
+
+| Template | Status | Note |
+| --- | --- | --- |
+| `pr-title.yml` (Conventional Commits PR title check) | Implemented, not yet run | Inactive until moved. Uses no third-party action. |
+| `release.yml` (source archive, CycloneDX SBOM, SHA-256 checksums on a `v*` tag) | Implemented, not yet run | Inactive until moved. Checksums only: not signed, no provenance attestation. |
+| Coverage gate | Not implemented | Current coverage has not been measured, so a threshold would be a guess. |
+
+## 2026-12-04: open PR backlog
+
+| PR | Result |
+| --- | --- |
+| #105 (AAB BundleConfig decode) | Merged (squash, `ced2624`). All checks green with `main` merged into the branch, including its own new tests. A conflict in `src/index.mjs` was removed by moving its export line so it no longer touched the same hunk as `main`. |
+| #107 (DEX bytecode analysis) | Blocked. It also edits `.github/workflows/ci.yml` and `codeql.yml`, which this token cannot change. Restoring those two files from `main` on the branch (a local git step) removes that obstacle; its other conflicts can then be handled. |
+| #87 (Rizin call graph) | Not merged. Edits `ci.yml` and files that the agent PR also changed (`src/mcp/server.mjs`, `src/cli/main.mjs`); conflicts expected. Not examined further. |
+| #86 (README redesign), #71 (pin Actions) | Not merged. Conflict with `main`; see `docs/PR_TRIAGE.md`. |
+| #63 to #117 isolation, Android and Rizin chains | Not merged. Long-diverged stacks that need human review. |
+
 ## Dependabot PRs #118 and #119
 
 Not merged. The `CodeQL / JavaScript` check failed on both. Each bumps only one of `codeql-action/init` or `codeql-action/analyze`, so merging them separately likely leaves mismatched versions (the failure log was not inspected, so this is an inference). A combined bump edits a workflow file, which is Blocked for the same permission reason.
@@ -67,8 +87,8 @@ Conclusion: ORIX does not currently qualify, mainly because of the two-year acco
 
 ## Not implemented yet
 
-- Conventional Commits enforcement in CI (needs a workflow file)
-- Coverage threshold gate (currently a summary only; the current coverage level has not been measured)
-- Signed, reproducible releases and a published SBOM artifact (needs workflow files)
+- Conventional Commits and release workflows are templates only until a maintainer moves them into `.github/workflows/`
+- Coverage threshold gate (current coverage not measured)
+- Signed releases and provenance attestation
 - Pre-commit hooks (git hooks need an executable bit that the GitHub contents API cannot set)
-- Resolution of the open PR backlog (see `docs/PR_TRIAGE.md`; needs maintainer decisions)
+- Resolution of the remaining open PR backlog (see above and `docs/PR_TRIAGE.md`)
