@@ -27,6 +27,8 @@ Set one provider key in the process environment:
 
 Generic overrides are ORIX_AI_MODEL, ORIX_AI_BASE_URL and ORIX_AI_API_KEY. Provider-specific overrides use ORIX_<PROVIDER>_MODEL, ORIX_<PROVIDER>_BASE_URL and ORIX_<PROVIDER>_API_KEY. Model endpoints must use HTTPS unless they are loopback. Redirects are rejected to prevent credentials being forwarded to another origin.
 
+**Credential binding.** An API key taken from the environment is sent only to the provider's own endpoint, to a loopback address, or to an endpoint the operator configured for that provider (ORIX_<PROVIDER>_BASE_URL). It is refused for a base_url chosen by the caller (for example an MCP client), and a vendor key such as OPENAI_API_KEY is refused on the generic ORIX_AI_BASE_URL. A caller that wants a different host must pass api_key together with base_url. This is covered by regression tests; it is a guard in ORIX, not a substitute for choosing trustworthy endpoints.
+
 The Ollama endpoint defaults to http://127.0.0.1:11434/v1. Start Ollama separately and pull a model that fits the available machine memory. ORIX does not install models or start a daemon.
 
 ## Per-specialist provider routing
@@ -95,7 +97,9 @@ Manifests are bounded to 16 KiB, at most 40 directory entries and strict fields.
 
 ## Memory integrity
 
-Each memory event includes sequence number, previous digest, timestamp, task ID, task summary and its own SHA-256 digest. Reads verify the entire chain. Corrupt, linked or over-limit files fail closed; ORIX never silently repairs history. Memory is a local convenience and hash-chain tamper evidence, not a digital signature, encryption, trusted timestamp or multi-user access-control system. Do not store passwords, API keys, tokens or sensitive personal data in task memory.
+Each memory event includes sequence number, previous digest, timestamp, task ID, task summary and its own SHA-256 digest. Reads verify the entire chain. Corrupt, linked or over-limit files fail closed; ORIX never silently repairs history.
+
+What this detects: an edit, insertion or deletion in the middle of the history that leaves the chain inconsistent. What it does not detect: a consistent rewrite of the whole file, or removal of the most recent records, because digests are unkeyed and the chain head is not stored anywhere else. It is local tamper evidence for accidental or partial changes, not a digital signature, encryption, trusted timestamp or multi-user access-control system. Do not store passwords, API keys, tokens or sensitive personal data in task memory.
 
 ## Automation policy
 
@@ -107,9 +111,20 @@ Automation currently has a deliberately small static-analysis allowlist:
 | scan_directory | Bounded directory inventory and static inspection |
 | scan_project | Bounded source and manifest inventory |
 
-No arbitrary shell, subprocess, target execution, browser navigation, network request, package script, file deletion or source-code editing is exposed. A plan is created as pending_approval, an operator explicitly approves it, and execution requires its one-time approval token. A completed/failed plan cannot be run again with that token. Every step result is written as a new file; existing outputs are never overwritten.
+No arbitrary shell, subprocess, target execution, browser navigation, network request, package script, file deletion or source-code editing is exposed. A plan is created as pending_approval, an operator explicitly approves it, and execution requires its one-time approval token. A completed/failed plan cannot be run again with that token. Every step result is written as a new file; existing step outputs are never overwritten.
 
-Approval records who approved and when. The token is a local capability, not identity proof: protect it and the workspace. A local user with filesystem access can modify local files; the digest is tamper-evident, not tamper-proof.
+**What the approval gate is, and is not.** The token proves that the caller of execute holds the token returned by approve. It is not identity proof and it is not a separation between a human operator and the calling program. The MCP tools let one client create, approve and execute a plan, and approve returns the token to that same client, so a prompt-injected or misbehaving client can approve its own plan. The allowlist above (read-only, bounded, no execution) is what limits the impact. Treat approval as a guard against accidental runs, not as protection against the client itself. A stronger design would require approval through a channel the model cannot reach, for example a local CLI confirmation; that is not implemented. The plan digest is an unkeyed SHA-256, so anyone who can write files under .orix/ can forge it.
+
+## Files ORIX writes
+
+Under the workspace's .orix/ directory ORIX creates and modifies:
+
+- agent-memory.jsonl: appended to (existing records are not rewritten).
+- agent-automation/<id>.json: created, then replaced on each status change (write to a temporary file, then rename).
+- agent-automation-output/<id>-NN.json: created, never overwritten.
+- Short-lived .lock and .tmp files next to the above. A lock left behind by a crashed process is removed automatically once it is older than ten minutes and its recorded process no longer exists; fresh, unreadable or live-owner locks are never removed. A failed plan save can leave a .tmp file, which is safe to delete. A plan whose process crashed mid-execution can stay in the running state and must be recreated.
+
+Nothing outside .orix/ is written.
 
 ## Security and privacy boundaries
 
@@ -128,4 +143,4 @@ The public programmatic API and MCP tools expose provider discovery, role/skill 
 
 ## Validation
 
-The agent test suite covers provider secret redaction, skills loading, multi-agent request fan-out, memory-chain tampering, approval requirements, one-time execution, action allowlisting, path traversal and clear-text remote endpoint rejection.
+The agent test suite covers provider secret redaction, key-to-endpoint binding, skills loading, multi-agent request fan-out, memory-chain tampering of a single record, approval requirements, one-time execution, action allowlisting, path traversal, clear-text remote endpoint rejection, stale and fresh lock handling, symlinked memory files and the routing CLI flags. Not yet covered by tests: redirect rejection, request timeout, oversized provider response bodies, and whole-file memory rewrites (which are a documented limit, above).
