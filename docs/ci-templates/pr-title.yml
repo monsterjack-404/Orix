@@ -1,0 +1,38 @@
+# Conventional Commits check for pull request titles.
+#
+# NOT ACTIVE while it lives in docs/ci-templates/. To activate, move this file to
+# .github/workflows/pr-title.yml (on GitHub: open the file, click the pencil icon,
+# change the file name to ".github/workflows/pr-title.yml", and commit).
+#
+# Why the title: ORIX squash-merges, so the pull request title becomes the commit
+# message on main. Checking the title enforces Conventional Commits on main.
+#
+# This workflow uses no third-party actions and needs no repository token.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  conventional-title:
+    name: Conventional Commits title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the pull request title
+        env:
+          # Passed through the environment, never interpolated into the script.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|security)(\([a-z0-9._,/-]+\))?!?: .+'
+          if printf '%s' "$TITLE" | grep -Eq "$pattern"; then
+            echo "OK: $TITLE"
+          else
+            echo "::error::PR title must follow Conventional Commits, for example 'fix(cli): reject empty target'."
+            echo "Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, security."
+            echo "Got: $TITLE"
+            exit 1
+          fi

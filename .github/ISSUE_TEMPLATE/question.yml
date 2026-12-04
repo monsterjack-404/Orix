@@ -1,0 +1,17 @@
+name: Question
+description: Ask how to use ORIX
+title: "question: "
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and what have you already tried?
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Docs you already read
+      description: Links to the README or docs pages that did not answer it.

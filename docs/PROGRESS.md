@@ -1,0 +1,74 @@
+# Progress record
+
+A running, honest record of upgrade work. Status labels: Implemented, Tested, Verified, Partially verified, Blocked, Not implemented.
+
+## 2026-12-01: community health and governance baseline
+
+Merged as PR #121 (squash, `a791640`). All 15 CI checks passed on the final head before merge.
+
+| Item | Status | Note |
+| --- | --- | --- |
+| CODE_OF_CONDUCT.md | Verified (merged, CI green) | Documentation only. |
+| Issue templates (bug, feature, question) and config | Implemented | YAML not yet seen rendered on GitHub; confirm by opening the New issue page. |
+| Pull request template | Implemented | Confirm by opening a new PR. |
+| .env.example | Implemented | Documents that core ORIX needs no env vars. |
+| ADR folder and ADR 0001 | Implemented | |
+| CLAUDE.md | Implemented | |
+| Open PR triage map (`docs/PR_TRIAGE.md`) | Implemented | Verification addendum added 2026-12-04. |
+| Roadmap link from README | Verified (already present) | README's Roadmap section links `docs/ROADMAP.md`. |
+
+## 2026-12-02: secret pattern gate
+
+Merged as PR #122 (squash, `027ac9e`).
+
+| Item | Status | Note |
+| --- | --- | --- |
+| `scripts/check-secrets.mjs` wired into `npm run check` | Verified (merged, CI green incl. CodeQL) | Pattern-based only (GitHub, AWS, Slack, Anthropic keys and private-key blocks). It does not find every possible secret and reports rule and line, never the value. Lines can opt out with the allow marker. |
+| `tests/check-secrets.test.mjs` | Verified (6 tests, CI green) | Fake credentials are built at runtime. |
+| Standalone secret-scan workflow file | Blocked | The push token lacks the GitHub `workflows` permission. The gate runs inside the existing CI `npm run check` step instead. |
+
+## 2026-12-04: agent system merged (PR #120)
+
+Merged as PR #120 (squash, `970decb`) on the maintainer's instruction. Every check on the merged head passed: Node 20/22/24, Linux Bubblewrap, Windows, macOS, `CodeQL / JavaScript` and the `CodeQL` alert check. The review was done by reading code with an AI assistant. It is not an independent security audit, and the agent system makes network calls to the model provider you configure, so a human security review is still advisable. It is optional and does nothing until an agent command or MCP tool is called.
+
+| Review finding | Status | Note |
+| --- | --- | --- |
+| Environment API key sent to a caller-chosen host | Tested | Fixed and covered by 6 regression tests. |
+| `agents` CLI rejected its own routing flags | Tested | Fixed; tests go through `main`. |
+| Stale lock files, check-then-use file races | Tested | Open-then-check file access, stale-lock recovery, `tests/agents-locks.test.mjs`. |
+| Approval gate is not a boundary against the same MCP client | Documented only | `docs/AGENTS.md` says so; an out-of-band approval channel is Not implemented. |
+| Memory hash chain detects only inconsistent edits | Documented only | No external head anchor. |
+| "Writes only new JSON files" wording | Documented only | See "Files ORIX writes" in `docs/AGENTS.md`. |
+| Provider redirect, timeout and oversized-body behavior | Tested | `tests/agents-provider-limits.test.mjs`. |
+| Minor: `custom` provider with no key and a remote URL shows an Ollama-specific error; new code throws `Error`/`TypeError` rather than `OrixError`; MCP memory tool default (20) is not stated in its description | Not implemented | Cosmetic; deferred. |
+
+CodeQL on this PR initially failed with two "Insecure temporary file" alerts and one "Network data written to file" warning. The temp-file source was an existing test (`tests/osv-cli.test.mjs`) that wrote its report to a predictable name in the shared OS temp directory; CodeQL followed it through `argv` into the agent workspace argument. The test now writes inside its own `mkdtemp` directory. The "Network data written to file" warning (the user-chosen `--out` report path, `wx` flag, mode 0600) is intended behavior and was left as is.
+
+## Dependabot PRs #118 and #119
+
+Not merged. The `CodeQL / JavaScript` check failed on both. Each bumps only one of `codeql-action/init` or `codeql-action/analyze`, so merging them separately likely leaves mismatched versions (the failure log was not inspected, so this is an inference). A combined bump edits a workflow file, which is Blocked for the same permission reason.
+
+## Claude for Open Source review (2026-12-01)
+
+Sources read: [Terms and Conditions](https://www.anthropic.com/claude-for-oss-terms) and [program page](https://claude.com/contact-sales/claude-for-oss). Terms can change at any time, so re-check before applying.
+
+What the program offers: six months of Claude Ultra at no charge (overage at standard pricing), at Anthropic's sole discretion, no appeal.
+
+Requirements checked against current public facts:
+
+| Requirement | Current state | Result |
+| --- | --- | --- |
+| GitHub account at least two years old | Maintainer account was created 2026-11-01 | Not met |
+| OSI-approved license | Apache-2.0 | Met |
+| Public open-source activity in the last 90 days | Active commits and PRs | Met |
+| One qualifying Maintainer Track signal (500+ dependents, 200k monthly downloads, 100+ merged external PRs, 20+ external contributors, OpenSSF criticality 0.4+, foundation role) | 1 star, 0 forks, no registry downloads or external contributors observed | Not met |
+
+Conclusion: ORIX does not currently qualify, mainly because of the two-year account requirement, which time alone resolves. The discretionary Ecosystem Impact Track has no star or download threshold but still sits under the general requirements. The terms disqualify inflated metrics (bots, fake stars, contribution padding), so no activity will be manufactured to qualify.
+
+## Not implemented yet
+
+- Conventional Commits enforcement in CI (needs a workflow file)
+- Coverage threshold gate (currently a summary only; the current coverage level has not been measured)
+- Signed, reproducible releases and a published SBOM artifact (needs workflow files)
+- Pre-commit hooks (git hooks need an executable bit that the GitHub contents API cannot set)
+- Resolution of the open PR backlog (see `docs/PR_TRIAGE.md`; needs maintainer decisions)

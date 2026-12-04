@@ -128,13 +128,14 @@ This file is the status ledger for product claims. It is deliberately conservati
 
 | Capability | Status | Current evidence / boundary | Completion direction |
 |---|---|---|---|
-| MCP stdio server | Implemented | Ten tools, workspace-confined operations, lifecycle validation, bounded batches and per-session rate limits | Per-tool authorization policy and append-only tool audit receipts |
+| MCP stdio server | Implemented | Workspace-confined analysis, case, ledger, agent and automation tools; lifecycle validation, bounded batches and per-session rate limits | Per-tool authorization policy and append-only tool audit receipts |
 | MCP protocol current support | Implemented | 2025-03-26; JSON-RPC validation, initialization lifecycle, notification/batch semantics and tool safety annotations | Evaluate 2026-07-28 compatibility before upgrade |
 | MCP HTTP transport | Planned | No HTTP listener or remote auth | Streamable HTTP, auth, origin/session policy |
 | MCP resources/prompts/subscriptions | Planned | Tools only | Typed resources and prompts with trust labeling |
-| Built-in LLM/model router | Planned | No direct model provider | Replaceable provider API, privacy/cost metadata |
-| Evidence-grounded investigation agent | Planned | No autonomous agent loop | Plans, approvals, citations, replay and budgets |
-| Autonomous code editing | Planned | No coding agent | Patch preview, explicit approval and sandboxed tests |
+| Built-in LLM/model providers | Partial | Explicit OpenAI-compatible providers for OpenAI, Groq, Together, OpenRouter, loopback Ollama and custom endpoints; no provider probing during discovery | Per-role provider routing, budget/cost telemetry, model health checks and local model lifecycle management |
+| Multi-agent investigation orchestration | Partial | Planner, bounded independent specialist fan-out, synthesizer, reusable built-in/workspace JSON skills and local hash-chained task memory | First-party evidence/tool invocation, citation binding, per-role model routing and richer run budgets |
+| Approval-gated automation | Partial | One-time approval token gates workspace-confined static inspect/scan plans; reports are written as new files | Human approval UI, crash recovery, action-level permissions and signed approval identity |
+| Autonomous code editing | Planned | No coding agent; agent output is advisory and never executed | Patch preview, explicit approval and sandboxed tests |
 | Workflow engine | Planned | No workflow graph/runtime | Typed steps, cancellation, idempotency and audit |
 | Browser report viewer | Partial | Imports reports, filters, details, CSV; not live scanning | Full local workspace |
 | Desktop application | Planned | No desktop shell | Stable service/API then desktop delivery |
