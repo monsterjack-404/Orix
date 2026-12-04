@@ -14,7 +14,7 @@ Merged as PR #121 (squash, `a791640`). All 15 CI checks passed on the final head
 | .env.example | Implemented | Documents that core ORIX needs no env vars. |
 | ADR folder and ADR 0001 | Implemented | |
 | CLAUDE.md | Implemented | |
-| Open PR triage map (`docs/PR_TRIAGE.md`) | Implemented | Based on titles and draft flags only; no PR code was reviewed. |
+| Open PR triage map (`docs/PR_TRIAGE.md`) | Implemented | Verification addendum added 2026-12-04. |
 | Roadmap link from README | Verified (already present) | README's Roadmap section links `docs/ROADMAP.md`. |
 
 ## 2026-12-02: secret pattern gate
@@ -27,22 +27,22 @@ Merged as PR #122 (squash, `027ac9e`).
 | `tests/check-secrets.test.mjs` | Verified (6 tests, CI green) | Fake credentials are built at runtime. |
 | Standalone secret-scan workflow file | Blocked | The push token lacks the GitHub `workflows` permission. The gate runs inside the existing CI `npm run check` step instead. |
 
-## 2026-12-03 to 2026-12-04: agent system PR #120 (draft, not merged)
+## 2026-12-04: agent system merged (PR #120)
 
-Review was done by reading code with an AI assistant, not by an independent audit. Details and commit hashes are in the comments on PR #120.
+Merged as PR #120 (squash, `970decb`) on the maintainer's instruction. Every check on the merged head passed: Node 20/22/24, Linux Bubblewrap, Windows, macOS, `CodeQL / JavaScript` and the `CodeQL` alert check. The review was done by reading code with an AI assistant. It is not an independent security audit, and the agent system makes network calls to the model provider you configure, so a human security review is still advisable. It is optional and does nothing until an agent command or MCP tool is called.
 
 | Review finding | Status | Note |
 | --- | --- | --- |
-| Environment API key sent to a caller-chosen host | Tested | Fixed and covered by 6 regression tests; CI green. |
-| `agents` CLI rejected its own routing flags | Tested | Fixed; tests go through `main`; CI green. |
-| Stale lock files, check-then-use file races | Tested | Open-then-check file access, stale-lock recovery with tests in `tests/agents-locks.test.mjs`; CI green. |
-| Approval gate is not a boundary against the same MCP client | Documented only | Docs now say so; an out-of-band approval channel is Not implemented. |
-| Memory hash chain detects only inconsistent edits | Documented only | Docs corrected; no external head anchor. |
-| "Writes only new JSON files" wording | Documented only | New "Files ORIX writes" section. |
-| Provider redirect, timeout and oversized-body behavior | Tested | `tests/agents-provider-limits.test.mjs`; CI green. |
+| Environment API key sent to a caller-chosen host | Tested | Fixed and covered by 6 regression tests. |
+| `agents` CLI rejected its own routing flags | Tested | Fixed; tests go through `main`. |
+| Stale lock files, check-then-use file races | Tested | Open-then-check file access, stale-lock recovery, `tests/agents-locks.test.mjs`. |
+| Approval gate is not a boundary against the same MCP client | Documented only | `docs/AGENTS.md` says so; an out-of-band approval channel is Not implemented. |
+| Memory hash chain detects only inconsistent edits | Documented only | No external head anchor. |
+| "Writes only new JSON files" wording | Documented only | See "Files ORIX writes" in `docs/AGENTS.md`. |
+| Provider redirect, timeout and oversized-body behavior | Tested | `tests/agents-provider-limits.test.mjs`. |
 | Minor: `custom` provider with no key and a remote URL shows an Ollama-specific error; new code throws `Error`/`TypeError` rather than `OrixError`; MCP memory tool default (20) is not stated in its description | Not implemented | Cosmetic; deferred. |
 
-Merge status: **Blocked.** The separate `CodeQL` code-scanning check fails on this PR. The alert details could not be read from the work session, so the cause is unconfirmed. Do not merge until that check is green.
+CodeQL on this PR initially failed with two "Insecure temporary file" alerts and one "Network data written to file" warning. The temp-file source was an existing test (`tests/osv-cli.test.mjs`) that wrote its report to a predictable name in the shared OS temp directory; CodeQL followed it through `argv` into the agent workspace argument. The test now writes inside its own `mkdtemp` directory. The "Network data written to file" warning (the user-chosen `--out` report path, `wx` flag, mode 0600) is intended behavior and was left as is.
 
 ## Dependabot PRs #118 and #119
 
@@ -71,5 +71,4 @@ Conclusion: ORIX does not currently qualify, mainly because of the two-year acco
 - Coverage threshold gate (currently a summary only; the current coverage level has not been measured)
 - Signed, reproducible releases and a published SBOM artifact (needs workflow files)
 - Pre-commit hooks (git hooks need an executable bit that the GitHub contents API cannot set)
-- Agent, skills and provider features: see the PR #120 section above (blocked on the CodeQL alert)
 - Resolution of the open PR backlog (see `docs/PR_TRIAGE.md`; needs maintainer decisions)
