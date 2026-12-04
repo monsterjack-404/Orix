@@ -2,6 +2,7 @@
 
 import { list_format_capabilities } from '../formats/index.mjs';
 import { RIZIN_PROVIDER_MANIFEST } from '../providers/rizin.mjs';
+import { list_agent_providers } from '../agents/system.mjs';
 
 const text = (value, maximum = 2_000) =>
   typeof value === 'string' && value.length > 0 ? value.slice(0, maximum) : null;
@@ -72,6 +73,25 @@ export function build_capability_report({
         boundaries: ['Local report viewer; imports saved reports and does not run live analysis in the browser.'],
       },
       {
+        id: 'agents.local',
+        status: 'implemented',
+        entrypoint: 'src/agents/system.mjs',
+        boundaries: [
+          'Planner, specialist fan-out and synthesis use explicitly configured OpenAI-compatible model endpoints.',
+          'Model responses are advisory. No shell, inspected-target execution, source-code editing or autonomous browser control is provided.',
+          'Provider calls send task/context and selected local memory to the chosen endpoint; provider discovery makes no network request.',
+        ],
+      },
+      {
+        id: 'automation.approvals',
+        status: 'partial',
+        entrypoint: 'src/agents/system.mjs',
+        boundaries: [
+          'Plans are inert until explicitly approved and executed with a one-time token.',
+          'Only bounded static inspect/scan actions are available; no arbitrary command or destructive action is exposed.',
+        ],
+      },
+      {
         id: 'desktop',
         status: 'planned',
         entrypoint: null,
@@ -92,6 +112,16 @@ export function build_capability_report({
         'Process time and output are bounded, but the process runner is not an OS sandbox.',
       ],
     }],
+    model_providers: list_agent_providers().map(provider => ({
+      id: provider.id,
+      name: provider.name,
+      protocol: provider.protocol,
+      base_url: provider.base_url,
+      default_model: provider.default_model,
+      credential_configured: provider.configured,
+      credentials_exposed: false,
+      availability: 'not-probed',
+    })),
     report_formats: [
       { id: 'json', status: 'implemented', standard: null },
       { id: 'markdown', status: 'implemented', standard: null },
@@ -121,8 +151,13 @@ export function build_capability_report({
       { id: 'recorded-behavior-replay', status: 'planned', boundary: 'No normalized behavior trace or deterministic replay engine is shipped.' },
       { id: 'ai-rl-environments', status: 'planned', boundary: 'No Gymnasium-compatible environment adapter or RL training runtime is shipped.' },
       { id: 'evidence-ledger', status: 'implemented', boundary: 'Tamper-evident hash chain, not a digital signature or trusted timestamp.' },
+      { id: 'multi-agent-orchestration', status: 'partial', boundary: 'A planner, bounded specialist fan-out and synthesizer run through an explicitly selected OpenAI-compatible provider; no tool-using autonomous agent or per-role multi-provider router is shipped.' },
+      { id: 'reusable-ai-skills', status: 'partial', boundary: 'Built-in role skills and workspace JSON instruction manifests are supported; skills cannot execute code or register tools.' },
+      { id: 'ai-model-providers', status: 'partial', boundary: 'OpenAI, Groq, Together, OpenRouter, loopback Ollama and custom OpenAI-compatible endpoints are supported; provider availability is not probed and credentials are not stored by ORIX.' },
+      { id: 'agent-task-memory', status: 'partial', boundary: 'Local bounded SHA-256 hash-chained task summaries are supported; memory is not encrypted, signed, remotely synchronized or multi-user.' },
+      { id: 'approval-automation', status: 'partial', boundary: 'One-time approval tokens gate a small static inspect/scan action allowlist; no shell, arbitrary write, target execution or background scheduler.' },
       { id: 'dynamic-analysis', status: 'planned', boundary: 'No target execution or process instrumentation is shipped.' },
-      { id: 'ai-agent-workflows', status: 'planned', boundary: 'No autonomous model router or code-editing agent is shipped.' },
+      { id: 'ai-agent-workflows', status: 'partial', boundary: 'Advisory multi-agent prompt orchestration and approval-gated static-analysis plans are implemented; autonomous code editing, tool use and computer control are not.' },
     ],
     global_boundaries: [
       'A clean static report is not a safety or malware-free certification.',

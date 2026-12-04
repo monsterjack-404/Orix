@@ -2,14 +2,14 @@
 
 **Understand. Analyze. Engineer.**
 
-> Product direction: [ORIX Product Charter](docs/PRODUCT_CHARTER.md) · [Capability Matrix](docs/CAPABILITY_MATRIX.md) · [Engineering Gap Register & Implementation Backlog](docs/IMPLEMENTATION_BACKLOG.md). These define the long-term target and planned work; they do not imply planned capabilities are already implemented.
+> Product direction: [ORIX Product Charter](docs/PRODUCT_CHARTER.md) · [Capability Matrix](docs/CAPABILITY_MATRIX.md) · [Engineering Gap Register & Implementation Backlog](docs/IMPLEMENTATION_BACKLOG.md) · [Agent System](docs/AGENTS.md). These define the long-term target and planned work; they do not imply planned capabilities are already implemented.
 
 ORIX is a local-first engineering intelligence workbench for inspecting software artifacts, reconstructing file-format structure, and preserving the evidence behind every conclusion. It is designed as a serious, extensible foundation for authorized reverse engineering and software research—not a wrapper that hides its methods and not a collection of aspirational feature folders.
 
 > Current release line: **0.5.0 — Artifact, Project, Evidence, Interchange + MCP Intelligence**  
 > Runtime: **Node.js 20.11 or newer**  
 > Dependencies: **Node.js built-ins only**  
-> Execution model: **local static analysis with opt-in bounded external static providers**
+> Execution model: **local-first static analysis; model requests and external providers are explicit opt-ins**
 
 ---
 
@@ -37,6 +37,7 @@ This repository contains working source code, bounded parsers, a usable CLI, pro
 | Directory scan | Deterministic traversal, ignored build/dependency folders, no symlink following, bounded concurrency | No distributed scanning or filesystem watcher |
 | Dependency vulnerability audit | Explicit opt-in OSV lookup for exact lockfile-resolved versions, bounded batch pagination, advisory details and partial-coverage reporting | No offline advisory cache, local affected-range engine, reachability proof or exploitability verdict |
 | MCP integration | Local stdio JSON-RPC server with typed tools for inspect, scan, project, architecture, HAR, case management, report comparison, formats, capabilities and evidence-ledger operations | No HTTP listener, remote auth, resource subscription or prompt catalog |
+| AI agent orchestration | Planner, independent specialist agents and synthesis; reusable built-in/workspace JSON skills; OpenAI-compatible model providers; local hash-chained task memory; approval-token workflows for bounded static inspection | Model calls explicitly transmit task/context/selected memory to the chosen endpoint; no arbitrary shell, target execution, source editing, remote daemon or autonomous browser control |
 | Provider integrations | Declarative manifests, immutable registry, bounded shell-free process runner, Rizin version doctor, snapshot-isolated import adapter, function inventory, address-scoped instruction disassembly and optional rz-ghidra pseudocode, provider discovery/list CLI and JSON/Markdown reports | No bundled decompiler plugin or automatic plugin installer, OS sandbox, dynamic execution provider, installer, daemon or automatic provider discovery |
 | Offline website analysis | Bounded offline HTML inventory, linked/inline JavaScript static imports and declaration candidates, depth/file/byte-capped local module graph, stylesheet/link/form/iframe metadata and review findings | No standards-complete DOM, CSS/source maps, script execution, network fetching or live browser observation |
 | Electron static triage | Detects Electron package/source signals and reports literal risky `webPreferences` settings with file/line evidence during `project` scans | Heuristic only; no AST/data-flow analysis, runtime observation or exploitability verdict |
@@ -81,6 +82,12 @@ node src/cli.mjs audit ./source-tree --osv --json --out ./vulnerabilities.json
 Dependency auditing is a separate explicit network opt-in. It sends only exact package ecosystem/name/version identifiers from supported lockfiles to OSV.dev; without `--osv`, no advisory lookup is performed. See [Vulnerability Intelligence](docs/VULNERABILITY-INTELLIGENCE.md).
 
 It records file hashes, language counts, selected dependency declarations, npm package-lock v1-v3, Yarn classic/Berry, pnpm v5/v6/v9, Cargo.lock v1-v4, Composer.lock, Poetry, Pipenv and uv.lock resolved package inventories, plus Go checksums, bounded JavaScript/TypeScript lexical import and declaration analysis, source import edges, symbol candidates, redacted credential-shaped findings and bounded Git repository metadata (refs, tags, sanitized remotes and loose HEAD commit identity). Packed Git objects and linked-worktree gitdir targets are not decoded or followed. CycloneDX export includes resolved lockfile components and package relationships when supported lockfiles are present; otherwise it reports declared dependencies only. See [`docs/PROJECT_INTELLIGENCE.md`](docs/PROJECT_INTELLIGENCE.md) for parser boundaries and resource limits.
+
+## AI agents and controlled automation
+
+ORIX also includes an optional, local-first multi-agent layer. Use planner, analyst, security reviewer, architect and test-engineer roles with OpenAI, Groq, Together, OpenRouter, local Ollama or a custom OpenAI-compatible endpoint. Reusable skills are data-only JSON manifests; task memory is a verifiable local hash chain. Automation is inert until an operator approves it and supports only bounded static inspect/scan actions.
+
+See [Agent System](docs/AGENTS.md) for configuration, CLI/MCP commands, privacy boundaries and approval flow. No model request happens during ordinary static analysis or provider discovery.
 
 ## Quick start
 
