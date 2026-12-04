@@ -19,13 +19,30 @@ Merged as PR #121 (squash, `a791640`). All 15 CI checks passed on the final head
 
 ## 2026-12-02: secret pattern gate
 
-Branch: `ci/secret-scan-and-commit-lint`.
+Merged as PR #122 (squash, `027ac9e`).
 
 | Item | Status | Note |
 | --- | --- | --- |
-| `scripts/check-secrets.mjs` wired into `npm run check` | Implemented | Status becomes Tested/Verified only after CI on the pull request passes on the final head. |
-| `tests/check-secrets.test.mjs` | Implemented | Not run locally; CI is the evidence. |
+| `scripts/check-secrets.mjs` wired into `npm run check` | Verified (merged, CI green incl. CodeQL) | Pattern-based only (GitHub, AWS, Slack, Anthropic keys and private-key blocks). It does not find every possible secret and reports rule and line, never the value. Lines can opt out with the allow marker. |
+| `tests/check-secrets.test.mjs` | Verified (6 tests, CI green) | Fake credentials are built at runtime. |
 | Standalone secret-scan workflow file | Blocked | The push token lacks the GitHub `workflows` permission. The gate runs inside the existing CI `npm run check` step instead. |
+
+## 2026-12-03 to 2026-12-04: agent system PR #120 (draft, not merged)
+
+Review was done by reading code with an AI assistant, not by an independent audit. Details and commit hashes are in the comments on PR #120.
+
+| Review finding | Status | Note |
+| --- | --- | --- |
+| Environment API key sent to a caller-chosen host | Tested | Fixed and covered by 6 regression tests; CI green. |
+| `agents` CLI rejected its own routing flags | Tested | Fixed; tests go through `main`; CI green. |
+| Stale lock files, check-then-use file races | Tested | Open-then-check file access, stale-lock recovery with tests in `tests/agents-locks.test.mjs`; CI green. |
+| Approval gate is not a boundary against the same MCP client | Documented only | Docs now say so; an out-of-band approval channel is Not implemented. |
+| Memory hash chain detects only inconsistent edits | Documented only | Docs corrected; no external head anchor. |
+| "Writes only new JSON files" wording | Documented only | New "Files ORIX writes" section. |
+| Provider redirect, timeout and oversized-body behavior | Tested | `tests/agents-provider-limits.test.mjs`; CI green. |
+| Minor: `custom` provider with no key and a remote URL shows an Ollama-specific error; new code throws `Error`/`TypeError` rather than `OrixError`; MCP memory tool default (20) is not stated in its description | Not implemented | Cosmetic; deferred. |
+
+Merge status: **Blocked.** The separate `CodeQL` code-scanning check fails on this PR. The alert details could not be read from the work session, so the cause is unconfirmed. Do not merge until that check is green.
 
 ## Dependabot PRs #118 and #119
 
@@ -54,5 +71,5 @@ Conclusion: ORIX does not currently qualify, mainly because of the two-year acco
 - Coverage threshold gate (currently a summary only; the current coverage level has not been measured)
 - Signed, reproducible releases and a published SBOM artifact (needs workflow files)
 - Pre-commit hooks (git hooks need an executable bit that the GitHub contents API cannot set)
-- Agent, skills and provider features: blocked on the decision about PR #120
+- Agent, skills and provider features: see the PR #120 section above (blocked on the CodeQL alert)
 - Resolution of the open PR backlog (see `docs/PR_TRIAGE.md`; needs maintainer decisions)
