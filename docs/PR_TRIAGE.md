@@ -1,8 +1,8 @@
 # Open pull request triage map
 
-Snapshot taken 2026-12-02 when 30 pull requests were open (including the one that adds this file).
+Snapshot taken 2026-12-02 when 30 pull requests were open (including the one that adds this file). A verification addendum from 2026-12-04 is at the end.
 
-**Basis and limits:** this map groups PRs by title, branch name and draft flag only. No PR code was reviewed, no merge conflicts or CI results were checked, and no PR was merged, closed or changed. "Likely overlaps" is an inference from titles, not a verified fact. Maintainer decisions are needed before anything is merged or closed.
+**Basis and limits:** the sections below group PRs by title, branch name and draft flag only. No PR code was reviewed, and no PR was merged, closed or changed on the basis of this map. "Likely overlaps" is an inference from titles, not a verified fact. Maintainer decisions are needed before anything is merged or closed. Only the addendum contains checked facts.
 
 ## Dependency updates (not draft)
 
@@ -80,3 +80,16 @@ Touches the README, so it will conflict with other README edits. Review before m
 | PR | Title |
 | --- | --- |
 | #121 | community health files, ADRs, progress record and this map |
+
+## Verification addendum (2026-12-04)
+
+Checked through the GitHub API, not by running the code.
+
+| PR | Finding | Consequence |
+| --- | --- | --- |
+| #86 | GitHub's "update branch" fails with a merge conflict against current `main`. Last updated 2026-11-06. | Cannot be merged as is. Re-apply its hero SVG and layout onto the current README and re-check every claim. |
+| #71 | Same merge conflict. It edits workflow files, and `main` already pins `actions/checkout` to a commit. | Probably superseded. Not verified line by line. Editing workflows is Blocked for the current token anyway. |
+| #108 | Its own description states it is 316 commits ahead and 174 behind `main` at 2026-11-11, bases on the integration branch of #104 (which stacks on #102), and says it must not be merged until the whole #102, #104, #108 chain is reconciled with `main`, reviewed for security, and re-tested on the reconciled tree. Its checks (18 of 18 plus CodeQL) were green on its own head on 2026-11-08, which does not prove integration with `main`. | The isolation line is a long-diverged parallel branch family, not a set of small mergeable PRs. It needs a human security review and a planned reconciliation. It also changes workflow files, which this token cannot push. |
+| #120 | See `docs/PROGRESS.md`. | Blocked on a failing CodeQL alert check. |
+
+Open decisions for the maintainer: which isolation line (if any) to keep, whether to close superseded stacked PRs, and when to schedule the reconciliation. Nothing here was merged or closed.
