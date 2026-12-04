@@ -30,7 +30,8 @@ test('audit command refuses network lookup unless --osv is explicit', async () =
 
 test('audit command scans lockfile versions, calls OSV only with opt-in, and writes JSON report', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'orix-osv-cli-run-'));
-  const output = path.join(tmpdir(), 'orix-osv-audit-' + process.pid + '-' + Date.now() + '.json');
+  // The report goes inside the private per-test directory, not a predictable name in the shared temp directory.
+  const output = path.join(directory, 'audit-report.json');
   const calls = [];
   try {
     await writeFile(path.join(directory, 'package-lock.json'), JSON.stringify({
@@ -82,7 +83,6 @@ test('audit command scans lockfile versions, calls OSV only with opt-in, and wri
     assert.equal(calls.length, 2);
   } finally {
     await rm(directory, { recursive: true, force: true });
-    await rm(output, { force: true });
   }
 });
 
