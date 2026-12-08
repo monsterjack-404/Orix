@@ -142,3 +142,15 @@ Checked against GitHub API on 2026-12-09 (UTC). This snapshot supersedes the 202
 - After this snapshot was recorded, this audit opened PR #134. The live open-PR count therefore increased from 53 to **54**; add #134 to the list above when reading the current inventory. PR #134 is a draft and has no workflow runs returned for its exact head yet.
 
 **Next priority:** resolve the paired CodeQL action updates as one reviewed workflow change using a write path with explicit workflow-file permission, or have the maintainer apply the coordinated two-line update. Then rerun CI and CodeQL on the exact resulting SHA. Do not merge #118 or #119 individually.
+
+
+## Exact-head check coverage for the 2026-12-09 inventory
+
+The 53 pre-audit open PR heads were queried individually for pull-request workflow runs; PR #134 was then created by this audit and has no run returned for its current head. Grouped results:
+
+- **33 PR heads:** ORIX CI and ORIX CodeQL both completed successfully on the queried head SHA: #44, #45, #46, #58, #63, #64, #71, #76, #77, #83, #84, #85, #86, #87, #91, #92, #99, #100, #102, #103, #104, #106, #107, #108, #112, #113, #114, #115, #116, #117, #130, #131 and #133.
+- **15 PR heads:** ORIX CI completed successfully, but no CodeQL run was returned for that exact head: #50, #51, #52, #53, #54, #55, #56, #57, #61, #65, #66, #67, #68, #69 and #79.
+- **2 PR heads:** ORIX CI passed but CodeQL failed: #118 and #119. The failure is the paired action-version mismatch documented above.
+- **4 PR heads:** no pull-request workflow run was returned: #74, #78, #89 and #134. For #134 this is expected so far because it is a newly opened draft; for the older PRs it means there is no current run evidence in the query, not that checks passed.
+
+This is workflow-run presence/conclusion evidence for each queried head SHA. A green old branch run is not evidence that the branch is compatible with current `main`, and CI-only success is not CodeQL success. The 54th currently open PR is #134, branch `codex/dec09-live-pr-and-ci-reconciliation`, exact head `0e6c96a40b669c4fc4d4c806f947209e4d38d300`, base `main` at `8a190c1d75b3ac4e90755b68dee16777adea78a5`; no workflow runs were returned for that SHA at the time of this check.
