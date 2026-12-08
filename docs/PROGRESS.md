@@ -141,3 +141,17 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 - No backlog item was marked complete because no implementation or regression test was changed. The detailed live inventory and next candidate are recorded in `docs/PR_TRIAGE.md`.
 
 **Next queued task:** reconcile the Android DEX chain (#107 → #116 → #117) against current `main`: fetch exact branch/base refs, compare merge bases and changed-file overlap, inspect the implementation and tests, and require fresh CI/CodeQL on any proposed integration head. If the chain is not safely integrable, record the concrete blocker and move to the next independent platform-isolation candidate. No PR was merged or closed in this run.
+
+
+## 2026-12-09 follow-up: root cause found for CodeQL failures in PRs #118/#119
+
+The next highest-priority issue discovered during the all-open-PR head inventory was a paired Dependabot update failure:
+
+- PR #118 exact head `59ca98e151d838d45333de7772fadacab8488aa6`: CI passed; CodeQL failed in `Analyze JavaScript and TypeScript` (run [46228160685](https://github.com/monsterjack-404/Orix/actions/runs/46228160685)).
+- PR #119 exact head `00006bc94661937dbb22038d7435cdd5d33c6372`: CI passed; CodeQL failed in the same step (run [46228166129](https://github.com/monsterjack-404/Orix/actions/runs/46228166129)).
+- Log root cause: each PR updates only one pinned action. The `init` and `analyze` steps therefore run CodeQL action versions 4.39.3 and 4.39.5 in the same workflow, which CodeQL rejects. The exact failure message says all `github/codeql-action` steps must use the same version.
+- The `codeql.yml` on current main pins both steps to the same commit. The two Dependabot PRs each create the inverse mismatch; neither should be merged alone.
+- The diagnosis was posted as a comment on each PR. No PR was merged or closed.
+- Blocker: the connected GitHub write path lacks permission to edit workflow files. No workaround or permission bypass was attempted. A maintainer-authorized workflow update must pin both steps together and trigger fresh exact-head CI/CodeQL.
+
+This follow-up supersedes the DEX chain as the immediate next task because the CodeQL failure is a higher-priority active quality-gate failure. The Android DEX chain remains queued after the paired CodeQL update is resolved.
