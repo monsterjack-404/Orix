@@ -1,6 +1,6 @@
 # Open pull request triage map
 
-Snapshot taken 2026-12-02 when 30 pull requests were open (including the one that adds this file). A verification addendum from 2026-12-04 is at the end.
+Historical snapshot taken 2026-12-02 when 30 pull requests were open (including the one that adds this file). The current live snapshot from 2026-12-08 is recorded at the end.
 
 **Basis and limits:** the sections below group PRs by title, branch name and draft flag only. No PR code was reviewed, and no PR was merged, closed or changed on the basis of this map. "Likely overlaps" is an inference from titles, not a verified fact. Maintainer decisions are needed before anything is merged or closed. Only the addendum contains checked facts.
 
@@ -13,19 +13,19 @@ Snapshot taken 2026-12-02 when 30 pull requests were open (including the one tha
 
 `init` and `analyze` normally move together, so they are best merged as a pair after CI passes.
 
-## Agent system
+## Agent system (historical)
 
-| PR | Title | Draft |
+| PR | Title | Status |
 | --- | --- | --- |
-| #120 | multi-agent orchestration, skills, providers, memory and approvals | yes |
+| #120 | multi-agent orchestration, skills, providers, memory and approvals | Merged 2026-12-04 as `970decb` |
 
-Large feature. The agent module was removed from `main` pending review. Decide this PR before starting any new agent work.
+The agent system is now present on `main`. See `docs/AGENTS.md` and the review record in `docs/PROGRESS.md`; the older statement that it was removed from `main` is superseded.
 
 ## Android, DEX and AAB
 
 | PR | Title | Draft |
 | --- | --- | --- |
-| #105 | decode bounded AAB BundleConfig metadata | no |
+| #105 | decode bounded AAB BundleConfig metadata | Merged 2026-12-04 |
 | #107 | bounded DEX bytecode instruction analysis | no |
 | #112 | inventory bounded AAB resources.pb tables | yes |
 | #113 | validate styled ResourceTable string span bounds | yes |
@@ -79,7 +79,7 @@ Touches the README, so it will conflict with other README edits. Review before m
 
 | PR | Title |
 | --- | --- |
-| #121 | community health files, ADRs, progress record and this map |
+| #121 | community health files, ADRs, progress record and this map | Merged 2026-12-02 |
 
 ## Verification addendum (2026-12-04)
 
@@ -90,6 +90,23 @@ Checked through the GitHub API, not by running the code.
 | #86 | GitHub's "update branch" fails with a merge conflict against current `main`. Last updated 2026-11-06. | Cannot be merged as is. Re-apply its hero SVG and layout onto the current README and re-check every claim. |
 | #71 | Same merge conflict. It edits workflow files, and `main` already pins `actions/checkout` to a commit. | Probably superseded. Not verified line by line. Editing workflows is Blocked for the current token anyway. |
 | #108 | Its own description states it is 316 commits ahead and 174 behind `main` at 2026-11-11, bases on the integration branch of #104 (which stacks on #102), and says it must not be merged until the whole #102, #104, #108 chain is reconciled with `main`, reviewed for security, and re-tested on the reconciled tree. Its checks (18 of 18 plus CodeQL) were green on its own head on 2026-11-08, which does not prove integration with `main`. | The isolation line is a long-diverged parallel branch family, not a set of small mergeable PRs. It needs a human security review and a planned reconciliation. It also changes workflow files, which this token cannot push. |
-| #120 | See `docs/PROGRESS.md`. | Blocked on a failing CodeQL alert check. |
+| #120 | Merged 2026-12-04 as `970decb`; the review findings and CodeQL follow-up are recorded in `docs/PROGRESS.md`. | Historical only; no longer open. |
 
 Open decisions for the maintainer: which isolation line (if any) to keep, whether to close superseded stacked PRs, and when to schedule the reconciliation. Nothing here was merged or closed.
+
+
+## Current live snapshot — 2026-12-08
+
+Checked against the GitHub API on 2026-12-08 (UTC). This addendum supersedes the 2026-12-02 open-count snapshot above.
+
+- **52 open pull requests** were returned for `repo:monsterjack-404/Orix is:open`.
+- Author distribution: **49** by `monsterjack-404`, **3** by `dependabot[bot]`. No open PR in this snapshot was authored by an unrelated human contributor.
+- The corresponding open-issue search returned **0 non-PR issues**.
+- Current main head at the audit: `610e8b4cd87b7369420ab21a450760b2430aadab`; exact-head CI passed **13/13** (run [48109683245](https://github.com/monsterjack-404/Orix/actions/runs/48109683245)) and CodeQL passed **1/1** (run [48109683189](https://github.com/monsterjack-404/Orix/actions/runs/48109683189)).
+- PR #131 is open and unmerged. Its current branch head `af704b7cab800dc8dba06de0f9fc29cede171a8d` passed its own CI **13/13** (run [48110470256](https://github.com/monsterjack-404/Orix/actions/runs/48110470256)) and CodeQL **1/1** (run [48110470290](https://github.com/monsterjack-404/Orix/actions/runs/48110470290)). This does not change the main-branch evidence.
+- Other recently updated open PRs include #130 (setup-node update), #118/#119 (paired CodeQL action updates) and #86 (README redesign). Verify their exact current heads and conflicts before merging.
+- Open work includes Android/DEX/AAB (#107, #112–#117), provider isolation and Windows/macOS/Linux hardening (#44, #46, #50–#58, #61, #63–#69, #71, #74, #76–#79, #83–#85, #89, #91–#92, #99–#100, #102–#104, #106, #108), and Rizin/MCP work (#79, #87). These groups contain potential overlaps and stacked branches; titles alone do not establish which change is canonical.
+- Complete open PR ID set returned by the query: #44, #45, #46, #50, #51, #52, #53, #54, #55, #56, #57, #58, #61, #63, #64, #65, #66, #67, #68, #69, #71, #74, #76, #77, #78, #79, #83, #84, #85, #86, #87, #89, #91, #92, #99, #100, #102, #103, #104, #106, #107, #108, #112, #113, #114, #115, #116, #117, #118, #119, #130 and #131.
+
+**Triage rule:** Do not merge or close an old branch from its title or historical green checks. For each candidate, inspect the exact current head and base, merge-base and divergence, changed-file overlap, current CI/CodeQL on the proposed head, and security-sensitive behavior. Prefer one reviewed canonical integration branch per feature family; close superseded PRs only after verifying that their required changes are present elsewhere or are intentionally dropped.
+

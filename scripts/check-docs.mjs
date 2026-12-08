@@ -8,7 +8,7 @@ import { MCP_PROTOCOL_VERSION } from '../src/mcp/server.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => fs.readFile(path.join(root, relative), 'utf8');
-const [package_text, readme, cli, formats, indicators, roadmap, charter, matrix, mcp, indicator_source, cases] = await Promise.all([
+const [package_text, readme, cli, formats, indicators, roadmap, charter, matrix, mcp, indicator_source, cases, support, security, contributing, conduct, pr_template, bug_template, feature_template, question_template] = await Promise.all([
   read('package.json'),
   read('README.md'),
   read('docs/CLI.md'),
@@ -20,6 +20,14 @@ const [package_text, readme, cli, formats, indicators, roadmap, charter, matrix,
   read('docs/MCP.md'),
   read('src/analyzer/indicators.mjs'),
   read('docs/CASES.md'),
+  read('SUPPORT.md'),
+  read('SECURITY.md'),
+  read('CONTRIBUTING.md'),
+  read('CODE_OF_CONDUCT.md'),
+  read('.github/pull_request_template.md'),
+  read('.github/ISSUE_TEMPLATE/bug_report.yml'),
+  read('.github/ISSUE_TEMPLATE/feature_request.yml'),
+  read('.github/ISSUE_TEMPLATE/question.yml'),
 ]);
 const pkg = JSON.parse(package_text);
 const errors = [];
@@ -50,6 +58,23 @@ check('Product charter discoverability', () => {
   assert.ok(roadmap.includes('local event-sourced case workflow vertical slice implemented'));
   assert.ok(roadmap.includes('Quality gates for every milestone'), 'roadmap must retain explicit milestone quality gates');
 });
+check('Community health and support guidance', () => {
+  assert.ok(readme.includes('[Support](SUPPORT.md)'), 'README must link to SUPPORT.md');
+  assert.ok(readme.includes('[Contributing](CONTRIBUTING.md)'), 'README must link to CONTRIBUTING.md');
+  assert.ok(readme.includes('[Security](SECURITY.md)'), 'README must link to SECURITY.md');
+  assert.ok(readme.includes('actions/workflows/ci.yml/badge.svg'), 'README must expose the CI workflow status');
+  assert.ok(readme.includes('actions/workflows/codeql.yml/badge.svg'), 'README must expose the CodeQL workflow status');
+  assert.ok(support.includes('There is no service-level agreement (SLA)'), 'support expectations must not imply a response-time guarantee');
+  assert.ok(support.includes('private vulnerability reporting'), 'support guide must route security reports privately');
+  assert.ok(security.includes('private vulnerability reporting'), 'security policy must retain private reporting guidance');
+  assert.ok(contributing.includes('Parser contribution checklist'), 'contributor guide must retain parser acceptance guidance');
+  assert.ok(conduct.includes('Artificially inflating activity'), 'code of conduct must prohibit manufactured activity');
+  assert.ok(pr_template.includes('npm run check') && pr_template.includes('npm test'), 'PR template must request test evidence');
+  assert.ok(bug_template.includes('Steps to reproduce'), 'bug form must request reproduction steps');
+  assert.ok(feature_template.includes('Proposed behavior'), 'feature form must request observable behavior');
+  assert.ok(question_template.includes('What are you trying to do'), 'question form must ask for user intent and prior attempts');
+});
+
 check('MCP protocol documentation', () => {
   assert.ok(mcp.includes(MCP_PROTOCOL_VERSION), 'MCP docs must state implemented protocol ' + MCP_PROTOCOL_VERSION);
   assert.ok(mcp.includes('2026-07-28'), 'MCP docs must distinguish the newer research target');

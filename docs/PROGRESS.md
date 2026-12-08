@@ -92,3 +92,35 @@ Conclusion: ORIX does not currently qualify, mainly because of the two-year acco
 - Signed releases and provenance attestation
 - Pre-commit hooks (git hooks need an executable bit that the GitHub contents API cannot set)
 - Resolution of the remaining open PR backlog (see above and `docs/PR_TRIAGE.md`)
+
+
+## 2026-12-08: live repository health and quality-gate audit
+
+Snapshot source: GitHub repository metadata, the `main` ref, pull-request search and Actions job details checked on 2026-12-08 (UTC). This is a dated snapshot, not a permanent status claim.
+
+### Exact-head CI and security analysis
+
+- Default branch: `main`; exact head: `610e8b4cd87b7369420ab21a450760b2430aadab`.
+- [ORIX CI run 48109683245](https://github.com/monsterjack-404/Orix/actions/runs/48109683245): **13/13 jobs passed**, 0 failed and 0 skipped, on that exact main head.
+- [ORIX CodeQL run 48109683189](https://github.com/monsterjack-404/Orix/actions/runs/48109683189): **1/1 job passed** on the same exact head.
+- The CI matrix covered Node.js 20, 22 and 24; Linux Bubblewrap isolation on all three; Windows Server 2022 and Windows latest on Node.js 20/22/24; and macOS latest on Node.js 22. The workflows verify that the checked-out SHA matches the event SHA.
+- The CI run executes locked installation, `npm run check`, `npm test` and a coverage summary. The check script includes syntax, documentation, skipped-test and pattern-based secret checks.
+- PR #131 was still open and unmerged at this snapshot. Its branch head `af704b7cab800dc8dba06de0f9fc29cede171a8d` had separate successful checks: [CI 48110470256](https://github.com/monsterjack-404/Orix/actions/runs/48110470256), **13/13**, and [CodeQL 48110470290](https://github.com/monsterjack-404/Orix/actions/runs/48110470290), **1/1**. These are PR-branch results, not main-branch results.
+
+### Public reach signals observed
+
+- Repository visibility: public; license: Apache-2.0.
+- Stars: **0**; forks: **0** at the time of the API snapshot.
+- GitHub releases: **none returned** by the releases endpoint; GitHub downloads are disabled.
+- `package.json` still sets `private: true`; the current package metadata therefore does not permit publishing this package to npm.
+- Open pull requests: **52**. The author distribution was **49 maintainer-authored** and **3 Dependabot-authored**. No open PR in this snapshot was authored by an unrelated human contributor.
+- The open-issue search returned **0 non-PR issues**. These counts are not evidence of external adoption, dependent repositories or monthly downloads.
+
+### Maintenance priorities and limits
+
+- Triage the 52 open PRs by exact head/base SHA, merge-base, changed files, current checks and security impact. Several older isolation branches are stacked or overlapping; green checks on an old branch do not establish that it is safe to merge into current `main`.
+- Invite real external contributions through clear support guidance, reproducible issues and small reviewable tasks. Maintainer-authored PR volume must not be described as external community contribution.
+- A coverage threshold is still not set because a measured, stable baseline has not been recorded.
+- Release automation is still an inactive template under `docs/ci-templates/`; signed releases and provenance attestations are not yet implemented.
+- No stars, downloads, dependent repositories, external contributors or user counts are being manufactured or inferred from source-code size.
+
