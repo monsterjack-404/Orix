@@ -169,3 +169,13 @@ The GitHub API returned 53 open PRs before this audit created PR #134. Each retu
 The full grouped PR-number inventory and exact-head caveats are in `docs/PR_TRIAGE.md`. No old branch was merged or closed. The two CodeQL failures are the only confirmed failed required workflow among the queried open PR heads; multiple old branches lack CodeQL evidence and need a fresh run before merge consideration.
 
 **Current run PR:** #134, exact head `0e6c96a40b669c4fc4d4c806f947209e4d38d300`, base `main` at `8a190c1d75b3ac4e90755b68dee16777adea78a5`; draft, no workflow runs returned yet.
+
+
+## PR #134 exact-head checks — 2026-12-09
+
+After the final documentation update, GitHub Actions started for exact head `2ba8a55c2cb432f251262e284f5e1a299d8d09ba` (base `main` at `8a190c1d75b3ac4e90755b68dee16777adea78a5`):
+
+- ORIX CI [run 48148939219](https://github.com/monsterjack-404/Orix/actions/runs/48148939219): 13 jobs; in progress at the final check.
+- ORIX CodeQL [run 48148939172](https://github.com/monsterjack-404/Orix/actions/runs/48148939172): 1 job; in progress at the final check.
+
+No pass/fail conclusion is claimed for PR #134 until those runs complete.
