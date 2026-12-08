@@ -130,3 +130,15 @@ Checked against GitHub API on 2026-12-09 (UTC). This snapshot supersedes the 202
 **Execution boundary:** This snapshot was read from GitHub. A local checkout attempt could not resolve `github.com` in the available execution container, so no local `npm ci`, `npm run check` or `npm test` was claimed. Exact-head GitHub Actions results above are the available CI evidence.
 
 **Next reconciliation candidate:** inspect the live base/head SHAs, merge bases, changed-file overlap and current checks for the Android DEX chain (#107 → #116 → #117), then decide whether it can be safely rebased/rebuilt as one focused PR. Do not merge or close the stacked PRs automatically.
+
+
+## Follow-up finding — paired CodeQL dependency updates (2026-12-09)
+
+- PR #118 head `59ca98e151d838d45333de7772fadacab8488aa6` updates only `github/codeql-action/init` to `915412ff23e8b7659517e607487dbeae018f2934`; its paired `analyze` step remains at `33d7b85da1a04171e211befe2c739303b9a4c066`.
+- PR #119 head `00006bc94661937dbb22038d7435cdd5d33c6372` updates only `analyze` to `915412ff23e8b7659517e607487dbeae018f2934`; its `init` step remains at `33d7b85da1a04171e211befe2c739303b9a4c066`.
+- Exact-head CodeQL runs [46228160685](https://github.com/monsterjack-404/Orix/actions/runs/46228160685) (#118) and [46228166129](https://github.com/monsterjack-404/Orix/actions/runs/46228166129) (#119) both fail in `Analyze JavaScript and TypeScript` with a CodeQL configuration version mismatch. Their CI runs passed, but that does not compensate for the CodeQL failure.
+- The job logs explicitly report that all CodeQL action steps in a workflow must use the same version. This is a workflow configuration mismatch, not evidence of a source-code vulnerability.
+- Comments with the diagnosis were posted to both PRs. Neither PR was merged or closed. A coordinated change to both pinned action references is required; the connected write path is not authorized to modify workflow files, so no workflow edit was attempted.
+- After this snapshot was recorded, this audit opened PR #134. The live open-PR count therefore increased from 53 to **54**; add #134 to the list above when reading the current inventory. PR #134 is a draft and has no workflow runs returned for its exact head yet.
+
+**Next priority:** resolve the paired CodeQL action updates as one reviewed workflow change using a write path with explicit workflow-file permission, or have the maintainer apply the coordinated two-line update. Then rerun CI and CodeQL on the exact resulting SHA. Do not merge #118 or #119 individually.
