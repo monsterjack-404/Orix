@@ -319,3 +319,8 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26)
 
 Research must use primary sources, pin versions/commits where behavior matters, record license compatibility, and include a minimal reproducible fixture before adopting a capability.
+
+
+## Live quality-gate follow-up — 2026-12-09
+
+- [ ] **Pair the CodeQL action pin update.** Open PRs #118 and #119 each update only one of the two pinned `github/codeql-action` steps. Their exact-head CodeQL runs fail because `init` and `analyze` resolve to different action versions (4.39.3 and 4.39.5). Do not merge either PR independently. Required completion: update both action references together to the same reviewed immutable commit, run CI and CodeQL on that exact resulting head, and verify all required jobs. Current GitHub write access cannot modify workflow files, so this remains blocked until a maintainer-authorized workflow write path is available.
