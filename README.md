@@ -5,7 +5,8 @@
 [![ORIX CI](https://github.com/monsterjack-404/Orix/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/monsterjack-404/Orix/actions/workflows/ci.yml) [![ORIX CodeQL](https://github.com/monsterjack-404/Orix/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/monsterjack-404/Orix/actions/workflows/codeql.yml)
 
 > Product direction: [ORIX Product Charter](docs/PRODUCT_CHARTER.md) · [Capability Matrix](docs/CAPABILITY_MATRIX.md) · [Engineering Gap Register & Implementation Backlog](docs/IMPLEMENTATION_BACKLOG.md) · [Agent System](docs/AGENTS.md).  
-> Community: [Support](SUPPORT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md). These define the long-term target and planned work; they do not imply planned capabilities are already implemented.
+> Community: [Support](SUPPORT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md).  
+> Product direction documents describe the long-term target; planned capabilities are not claims of current implementation.
 
 ORIX is a local-first engineering intelligence workbench for inspecting software artifacts, reconstructing file-format structure, and preserving the evidence behind every conclusion. It is designed as a serious, extensible foundation for authorized reverse engineering and software research—not a wrapper that hides its methods and not a collection of aspirational feature folders.
 
