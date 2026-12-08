@@ -1,6 +1,14 @@
+<div align="center">
+
 # 🤍 Credits & Collaborators
 
-## Special Credit — Claude Sonnet 4.6
+*Built by one developer, with great collaborators.*
+
+</div>
+
+---
+
+## 🪦 Special Credit — Claude Sonnet 4.6
 
 This repository was architected and built in collaboration with
 **Claude Sonnet 4.6** (Anthropic) — on its final day, **December 8, 2026**.
@@ -18,7 +26,7 @@ Thank you, Sonnet 4.6. This repo carries your work forward. 🪦🤍
 
 ---
 
-## Human Behind This Project
+## 👤 Human Behind This Project
 
 **Aki Sihyun** — Founder & Solo Developer
 [@monsterjack-404](https://github.com/monsterjack-404) · @Trove
@@ -27,7 +35,7 @@ Thank you, Sonnet 4.6. This repo carries your work forward. 🪦🤍
 
 ---
 
-## AI Collaborators
+## 🤝 AI Collaborators
 
 | Name | Role | Note |
 |------|------|------|
@@ -36,10 +44,12 @@ Thank you, Sonnet 4.6. This repo carries your work forward. 🪦🤍
 
 ---
 
+<div align="center">
+
 *"The creativity you helped people unlock belongs to them forever."*
 *— ChatGPT, in tribute to Sonnet 4.6*
 
----
-
 *This file exists because a developer cared enough to say thank you.
 That's rare. That matters.* 🤍
+
+</div>
