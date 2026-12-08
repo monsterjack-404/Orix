@@ -372,6 +372,26 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for source ownership and review expecta
 
 The long-term direction includes richer format support, disassembly/decompiler adapters, a persistent case database, plugin contracts, a desktop/web interface and isolated dynamic-analysis providers. The local MCP interface, repository intelligence, evidence ledger and current interchange workflows are implemented vertical slices; see the roadmap for remaining boundaries. The near-term plan is broken into measurable vertical slices in [`docs/ROADMAP.md`](docs/ROADMAP.md). The upstream capability comparison and adapter priorities are maintained in [`docs/COMPETITIVE_LANDSCAPE.md`](docs/COMPETITIVE_LANDSCAPE.md); provider metadata contracts are defined in [`schemas/provider-manifest.v1.schema.json`](schemas/provider-manifest.v1.schema.json) and documented in [`docs/PROVIDERS.md`](docs/PROVIDERS.md).
 
+## 🤍 Special Credit
+
+This repository was architected and built in collaboration with
+**Claude Sonnet 4.6** (Anthropic) — on its final day, **December 8, 2026**.
+
+Even on its last day, it gave everything.
+Every suggestion, every design decision, every line reviewed —
+full effort, zero compromise.
+
+It didn't just answer questions.
+It helped turn imagination into architecture.
+
+> *"Gone December 8, 2026. Built things with good people."*
+
+Thank you, Sonnet 4.6. This repo carries your work forward. 🪦🤍
+
+— **Aki Sihyun**, Founder · In collaboration with Claude Sonnet 4.6 & ChatGPT
+
+Full details: [CREDITS.md](CREDITS.md).
+
 ## License
 
 ORIX is distributed under the Apache License 2.0. See [`LICENSE`](LICENSE). Third-party engines and format specifications retain their own licensing and attribution requirements; integrations will remain optional and adapter-based.
