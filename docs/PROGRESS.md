@@ -179,3 +179,15 @@ After the final documentation update, GitHub Actions started for exact head `2ba
 - ORIX CodeQL [run 48148939172](https://github.com/monsterjack-404/Orix/actions/runs/48148939172): 1 job; in progress at the final check.
 
 No pass/fail conclusion is claimed for PR #134 until those runs complete.
+
+## 2026-12-09 follow-up: Android DEX PR chain is stale/diverged from current main
+
+The queued DEX chain was checked using the GitHub compare API against current main HEAD 8a190c1d75b3ac4e90755b68dee16777adea78a5:
+
+- #107 head 667476c5243c42a518bfc62b54da162b0fb7226d: 56 ahead / 15 behind, merge base fc2d7adbfb8379e7db494b71481f49a24d102b03, status diverged.
+- #116 head 6cb2796e6e7a3a30fc6b11f1744d2094bffcf654: 59 ahead / 15 behind, same merge base, status diverged; stacked on #107.
+- #117 head 8a670a891cd20e3512adefed551002cc765e6b8b: 63 ahead / 15 behind, same merge base, status diverged; stacked on #116.
+
+All three compare file lists include .github/workflows/ci.yml and .github/workflows/codeql.yml as well as DEX source/tests. This makes a blind merge or unreviewed cherry-pick unsafe. The safe path is to reconstruct only the intended DEX source/test/API/docs delta on a fresh branch from current main, review the diff for workflow changes, and rerun exact-head CI/CodeQL. No code changes were made because the local execution environment still cannot resolve GitHub and no safe local git rebase/copy/test is available. No PR was merged or closed.
+
+Next queued: DEX-only reconstruction on latest main after a functioning local git execution environment is available; otherwise take the next independent source task that can be implemented and tested via an authorized execution environment.
