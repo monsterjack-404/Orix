@@ -110,3 +110,61 @@ Checked against the GitHub API on 2026-12-08 (UTC). This addendum supersedes the
 
 **Triage rule:** Do not merge or close an old branch from its title or historical green checks. For each candidate, inspect the exact current head and base, merge-base and divergence, changed-file overlap, current CI/CodeQL on the proposed head, and security-sensitive behavior. Prefer one reviewed canonical integration branch per feature family; close superseded PRs only after verifying that their required changes are present elsewhere or are intentionally dropped.
 
+
+
+## Current live snapshot — 2026-12-09
+
+Checked against GitHub API on 2026-12-09 (UTC). This snapshot supersedes the 2026-12-08 count above.
+
+- Default branch: `main`; exact HEAD: `8a190c1d75b3ac4e90755b68dee16777adea78a5`.
+- Open non-PR issues: **0**.
+- Open pull requests, including drafts: **53**. Current author distribution: **50** by `monsterjack-404`, **3** by `dependabot[bot]`. No external human-authored open PR was present in this result.
+- Exact-main-head [ORIX CI run 48145428038](https://github.com/monsterjack-404/Orix/actions/runs/48145428038): **13/13 jobs passed**. The matrix includes Node.js 20/22/24, Linux Bubblewrap isolation on 20/22/24, Windows Server 2022 and Windows latest on 20/22/24, and macOS latest on 22.
+- Exact-main-head [ORIX CodeQL run 48145428176](https://github.com/monsterjack-404/Orix/actions/runs/48145428176): **1/1 job passed** (CodeQL / JavaScript).
+- PR #133 remains **Draft**, open and unmerged. Its exact head is `813ab509063d82713b5650e9553c8bdbd8bab7d0`; [CI run 48146283411](https://github.com/monsterjack-404/Orix/actions/runs/48146283411) passed **13/13**, and [CodeQL run 48146283488](https://github.com/monsterjack-404/Orix/actions/runs/48146283488) passed **1/1**. These are PR-head checks, not main checks.
+- PR #131's latest inspected head `af704b7cab800dc8dba06de0f9fc29cede171a8d` also had successful CI and CodeQL runs; it remains a separate open PR and is not merged.
+- PR #86 currently reports `mergeable=false`; its old README work must not be treated as merge-ready.
+- Android DEX PRs #116 and #117 are explicitly stacked: #117 targets #116's branch, and both are based on the older DEX work in #107. Their November exact-head green checks do not establish compatibility with the current December main head. Reconcile the branch ancestry and changed files before any integration decision.
+- The complete open PR ID set returned by the live query: #44, #45, #46, #50, #51, #52, #53, #54, #55, #56, #57, #58, #61, #63, #64, #65, #66, #67, #68, #69, #71, #74, #76, #77, #78, #79, #83, #84, #85, #86, #87, #89, #91, #92, #99, #100, #102, #103, #104, #106, #107, #108, #112, #113, #114, #115, #116, #117, #118, #119, #130, #131 and #133.
+
+**Execution boundary:** This snapshot was read from GitHub. A local checkout attempt could not resolve `github.com` in the available execution container, so no local `npm ci`, `npm run check` or `npm test` was claimed. Exact-head GitHub Actions results above are the available CI evidence.
+
+**Next reconciliation candidate:** inspect the live base/head SHAs, merge bases, changed-file overlap and current checks for the Android DEX chain (#107 → #116 → #117), then decide whether it can be safely rebased/rebuilt as one focused PR. Do not merge or close the stacked PRs automatically.
+
+
+## Follow-up finding — paired CodeQL dependency updates (2026-12-09)
+
+- PR #118 head `59ca98e151d838d45333de7772fadacab8488aa6` updates only `github/codeql-action/init` to `915412ff23e8b7659517e607487dbeae018f2934`; its paired `analyze` step remains at `33d7b85da1a04171e211befe2c739303b9a4c066`.
+- PR #119 head `00006bc94661937dbb22038d7435cdd5d33c6372` updates only `analyze` to `915412ff23e8b7659517e607487dbeae018f2934`; its `init` step remains at `33d7b85da1a04171e211befe2c739303b9a4c066`.
+- Exact-head CodeQL runs [46228160685](https://github.com/monsterjack-404/Orix/actions/runs/46228160685) (#118) and [46228166129](https://github.com/monsterjack-404/Orix/actions/runs/46228166129) (#119) both fail in `Analyze JavaScript and TypeScript` with a CodeQL configuration version mismatch. Their CI runs passed, but that does not compensate for the CodeQL failure.
+- The job logs explicitly report that all CodeQL action steps in a workflow must use the same version. This is a workflow configuration mismatch, not evidence of a source-code vulnerability.
+- Comments with the diagnosis were posted to both PRs. Neither PR was merged or closed. A coordinated change to both pinned action references is required; the connected write path is not authorized to modify workflow files, so no workflow edit was attempted.
+- After this snapshot was recorded, this audit opened PR #134. The live open-PR count therefore increased from 53 to **54**; add #134 to the list above when reading the current inventory. PR #134 is a draft and has no workflow runs returned for its exact head yet.
+
+**Next priority:** resolve the paired CodeQL action updates as one reviewed workflow change using a write path with explicit workflow-file permission, or have the maintainer apply the coordinated two-line update. Then rerun CI and CodeQL on the exact resulting SHA. Do not merge #118 or #119 individually.
+
+
+## Exact-head check coverage for the 2026-12-09 inventory
+
+The 53 pre-audit open PR heads were queried individually for pull-request workflow runs; PR #134 was then created by this audit and has no run returned for its current head. Grouped results:
+
+- **33 PR heads:** ORIX CI and ORIX CodeQL both completed successfully on the queried head SHA: #44, #45, #46, #58, #63, #64, #71, #76, #77, #83, #84, #85, #86, #87, #91, #92, #99, #100, #102, #103, #104, #106, #107, #108, #112, #113, #114, #115, #116, #117, #130, #131 and #133.
+- **15 PR heads:** ORIX CI completed successfully, but no CodeQL run was returned for that exact head: #50, #51, #52, #53, #54, #55, #56, #57, #61, #65, #66, #67, #68, #69 and #79.
+- **2 PR heads:** ORIX CI passed but CodeQL failed: #118 and #119. The failure is the paired action-version mismatch documented above.
+- **3 PR heads:** no pull-request workflow run was returned: #74, #78 and #89. Missing runs are not passes.
+- **PR #134:** after the latest documentation commit, exact head `2ba8a55c2cb432f251262e284f5e1a299d8d09ba` triggered [ORIX CI run 48148939219](https://github.com/monsterjack-404/Orix/actions/runs/48148939219) and [ORIX CodeQL run 48148939172](https://github.com/monsterjack-404/Orix/actions/runs/48148939172). Both were still in progress at the final check; CI had 13 jobs and CodeQL had 1 job. No result is claimed yet.
+
+This is workflow-run presence/conclusion evidence for each queried head SHA. A green old branch run is not evidence that the branch is compatible with current `main`, and CI-only success is not CodeQL success. The 54th currently open PR is #134, branch `codex/dec09-live-pr-and-ci-reconciliation`, exact head `0e6c96a40b669c4fc4d4c806f947209e4d38d300`, base `main` at `8a190c1d75b3ac4e90755b68dee16777adea78a5`; the latest CI and CodeQL runs for that SHA were still in progress at the time of this check.
+
+
+**Latest PR #134 check status:** exact head `2ba8a55c2cb432f251262e284f5e1a299d8d09ba`; ORIX CI run 48148939219 (13 jobs) and ORIX CodeQL run 48148939172 (1 job) were in progress when rechecked. Wait for their final conclusions before marking this documentation PR ready.
+
+## Android DEX stacked-PR ancestry check — 2026-12-09
+
+Compared each live DEX branch directly with current main using GitHub's compare API. Current main is 8a190c1d75b3ac4e90755b68dee16777adea78a5.
+
+- PR #107 (feat/android-dex-bytecode-inventory, head 667476c5243c42a518bfc62b54da162b0fb7226d) has merge base fc2d7adbfb8379e7db494b71481f49a24d102b03, 56 commits ahead / 15 behind, compare status diverged. Changed files include both CI and CodeQL workflows, README/docs, package exports, DEX parser and tests.
+- PR #116 (fix/dex-move-exception-handler-boundaries, head 6cb2796e6e7a3a30fc6b11f1744d2094bffcf654) has the same merge base, 59 ahead / 15 behind, status diverged; it is stacked on #107.
+- PR #117 (fix/dex-move-result-sequencing-and-branch-targets, head 8a670a891cd20e3512adefed551002cc765e6b8b) has the same merge base, 63 ahead / 15 behind, status diverged; it is stacked on #116.
+
+The compare results show all three branches are missing 15 commits from current main. The changed-file list for each includes workflow files, so a naive cherry-pick/rebase or merging the stack risks conflicts and can carry stale workflow edits. Do not merge any of these branches as-is. Next safe integration step is a maintainer-reviewed reconstruction of the DEX-only source/test delta on a fresh branch from current main, preserving only intended DEX parser/API/tests/docs changes, then run the full exact-head CI and CodeQL matrix. No code was copied or rebased in this run because local git execution is still blocked by DNS resolution, and no merge was attempted.
