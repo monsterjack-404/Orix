@@ -110,3 +110,23 @@ Checked against the GitHub API on 2026-12-08 (UTC). This addendum supersedes the
 
 **Triage rule:** Do not merge or close an old branch from its title or historical green checks. For each candidate, inspect the exact current head and base, merge-base and divergence, changed-file overlap, current CI/CodeQL on the proposed head, and security-sensitive behavior. Prefer one reviewed canonical integration branch per feature family; close superseded PRs only after verifying that their required changes are present elsewhere or are intentionally dropped.
 
+
+
+## Current live snapshot — 2026-12-09
+
+Checked against GitHub API on 2026-12-09 (UTC). This snapshot supersedes the 2026-12-08 count above.
+
+- Default branch: `main`; exact HEAD: `8a190c1d75b3ac4e90755b68dee16777adea78a5`.
+- Open non-PR issues: **0**.
+- Open pull requests, including drafts: **53**. Current author distribution: **50** by `monsterjack-404`, **3** by `dependabot[bot]`. No external human-authored open PR was present in this result.
+- Exact-main-head [ORIX CI run 48145428038](https://github.com/monsterjack-404/Orix/actions/runs/48145428038): **13/13 jobs passed**. The matrix includes Node.js 20/22/24, Linux Bubblewrap isolation on 20/22/24, Windows Server 2022 and Windows latest on 20/22/24, and macOS latest on 22.
+- Exact-main-head [ORIX CodeQL run 48145428176](https://github.com/monsterjack-404/Orix/actions/runs/48145428176): **1/1 job passed** (CodeQL / JavaScript).
+- PR #133 remains **Draft**, open and unmerged. Its exact head is `813ab509063d82713b5650e9553c8bdbd8bab7d0`; [CI run 48146283411](https://github.com/monsterjack-404/Orix/actions/runs/48146283411) passed **13/13**, and [CodeQL run 48146283488](https://github.com/monsterjack-404/Orix/actions/runs/48146283488) passed **1/1**. These are PR-head checks, not main checks.
+- PR #131's latest inspected head `af704b7cab800dc8dba06de0f9fc29cede171a8d` also had successful CI and CodeQL runs; it remains a separate open PR and is not merged.
+- PR #86 currently reports `mergeable=false`; its old README work must not be treated as merge-ready.
+- Android DEX PRs #116 and #117 are explicitly stacked: #117 targets #116's branch, and both are based on the older DEX work in #107. Their November exact-head green checks do not establish compatibility with the current December main head. Reconcile the branch ancestry and changed files before any integration decision.
+- The complete open PR ID set returned by the live query: #44, #45, #46, #50, #51, #52, #53, #54, #55, #56, #57, #58, #61, #63, #64, #65, #66, #67, #68, #69, #71, #74, #76, #77, #78, #79, #83, #84, #85, #86, #87, #89, #91, #92, #99, #100, #102, #103, #104, #106, #107, #108, #112, #113, #114, #115, #116, #117, #118, #119, #130, #131 and #133.
+
+**Execution boundary:** This snapshot was read from GitHub. A local checkout attempt could not resolve `github.com` in the available execution container, so no local `npm ci`, `npm run check` or `npm test` was claimed. Exact-head GitHub Actions results above are the available CI evidence.
+
+**Next reconciliation candidate:** inspect the live base/head SHAs, merge bases, changed-file overlap and current checks for the Android DEX chain (#107 → #116 → #117), then decide whether it can be safely rebased/rebuilt as one focused PR. Do not merge or close the stacked PRs automatically.
