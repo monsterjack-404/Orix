@@ -155,3 +155,17 @@ The next highest-priority issue discovered during the all-open-PR head inventory
 - Blocker: the connected GitHub write path lacks permission to edit workflow files. No workaround or permission bypass was attempted. A maintainer-authorized workflow update must pin both steps together and trigger fresh exact-head CI/CodeQL.
 
 This follow-up supersedes the DEX chain as the immediate next task because the CodeQL failure is a higher-priority active quality-gate failure. The Android DEX chain remains queued after the paired CodeQL update is resolved.
+
+
+## 2026-12-09: complete open-PR workflow-head inventory
+
+The GitHub API returned 53 open PRs before this audit created PR #134. Each returned head SHA was queried for pull-request workflow runs. Summary across the 54 currently open PRs:
+
+- 33 PR heads had successful ORIX CI and CodeQL workflow runs.
+- 15 PR heads had successful ORIX CI but no CodeQL run returned for that exact head.
+- 2 PR heads (#118 and #119) had CI success and CodeQL failure from the version mismatch described above.
+- 4 PR heads (#74, #78, #89 and newly created #134) had no pull-request workflow run returned. Missing runs are not passes.
+
+The full grouped PR-number inventory and exact-head caveats are in `docs/PR_TRIAGE.md`. No old branch was merged or closed. The two CodeQL failures are the only confirmed failed required workflow among the queried open PR heads; multiple old branches lack CodeQL evidence and need a fresh run before merge consideration.
+
+**Current run PR:** #134, exact head `0e6c96a40b669c4fc4d4c806f947209e4d38d300`, base `main` at `8a190c1d75b3ac4e90755b68dee16777adea78a5`; draft, no workflow runs returned yet.
