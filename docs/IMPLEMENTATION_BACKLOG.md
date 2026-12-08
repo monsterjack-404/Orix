@@ -324,3 +324,7 @@ Research must use primary sources, pin versions/commits where behavior matters, 
 ## Live quality-gate follow-up — 2026-12-09
 
 - [ ] **Pair the CodeQL action pin update.** Open PRs #118 and #119 each update only one of the two pinned `github/codeql-action` steps. Their exact-head CodeQL runs fail because `init` and `analyze` resolve to different action versions (4.39.3 and 4.39.5). Do not merge either PR independently. Required completion: update both action references together to the same reviewed immutable commit, run CI and CodeQL on that exact resulting head, and verify all required jobs. Current GitHub write access cannot modify workflow files, so this remains blocked until a maintainer-authorized workflow write path is available.
+
+## Android DEX integration reconciliation — 2026-12-09
+
+- [ ] Reconcile DEX PR stack #107 → #116 → #117. GitHub compare API shows all three are diverged from current main 8a190c1d75b3ac4e90755b68dee16777adea78a5, each missing 15 main commits from merge base fc2d7adbfb8379e7db494b71481f49a24d102b03. Each compare includes edits to both CI and CodeQL workflow files in addition to DEX source/tests. Do not merge or cherry-pick the branches as-is. Reconstruct only the intended DEX delta on a fresh main-based branch, inspect workflow diff, then run exact-head full CI and CodeQL. Blocked in this run by unavailable local GitHub DNS / no local test execution.
