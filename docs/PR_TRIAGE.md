@@ -158,3 +158,13 @@ This is workflow-run presence/conclusion evidence for each queried head SHA. A g
 
 
 **Latest PR #134 check status:** exact head `2ba8a55c2cb432f251262e284f5e1a299d8d09ba`; ORIX CI run 48148939219 (13 jobs) and ORIX CodeQL run 48148939172 (1 job) were in progress when rechecked. Wait for their final conclusions before marking this documentation PR ready.
+
+## Android DEX stacked-PR ancestry check — 2026-12-09
+
+Compared each live DEX branch directly with current main using GitHub's compare API. Current main is 8a190c1d75b3ac4e90755b68dee16777adea78a5.
+
+- PR #107 (feat/android-dex-bytecode-inventory, head 667476c5243c42a518bfc62b54da162b0fb7226d) has merge base fc2d7adbfb8379e7db494b71481f49a24d102b03, 56 commits ahead / 15 behind, compare status diverged. Changed files include both CI and CodeQL workflows, README/docs, package exports, DEX parser and tests.
+- PR #116 (fix/dex-move-exception-handler-boundaries, head 6cb2796e6e7a3a30fc6b11f1744d2094bffcf654) has the same merge base, 59 ahead / 15 behind, status diverged; it is stacked on #107.
+- PR #117 (fix/dex-move-result-sequencing-and-branch-targets, head 8a670a891cd20e3512adefed551002cc765e6b8b) has the same merge base, 63 ahead / 15 behind, status diverged; it is stacked on #116.
+
+The compare results show all three branches are missing 15 commits from current main. The changed-file list for each includes workflow files, so a naive cherry-pick/rebase or merging the stack risks conflicts and can carry stale workflow edits. Do not merge any of these branches as-is. Next safe integration step is a maintainer-reviewed reconstruction of the DEX-only source/test delta on a fresh branch from current main, preserving only intended DEX parser/API/tests/docs changes, then run the full exact-head CI and CodeQL matrix. No code was copied or rebased in this run because local git execution is still blocked by DNS resolution, and no merge was attempted.
