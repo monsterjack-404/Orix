@@ -18,6 +18,7 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - Reconcile `docs/INDICATORS.md` with every emitted rule, including PDF rules.
 - Generate or maintain a single machine-readable capability matrix used by CLI help, README and docs.
 - Add a test that enumerates registered parsers/rules and verifies every public capability has documentation.
+- [x] Reconcile the agent-system validation inventory with `tests/agents-provider-limits.test.mjs` (redirect rejection, declared/streamed response-size limits, timeout/cancellation and non-2xx body redaction); retain the external memory-chain head-anchor limitation.
 - Acceptance: no doc claims unsupported behavior; no implemented public behavior is omitted from the support matrix.
 
 ### G0.2 — Reproducible CI and release gates

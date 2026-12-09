@@ -124,3 +124,14 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 - Release automation is still an inactive template under `docs/ci-templates/`; signed releases and provenance attestations are not yet implemented.
 - No stars, downloads, dependent repositories, external contributors or user counts are being manufactured or inferred from source-code size.
 
+
+
+## 2026-12-09: agent provider validation documentation reconciliation
+
+- Selected a bounded G0.1 documentation correctness task after reading `docs/AGENTS.md`, `docs/IMPLEMENTATION_BACKLOG.md`, the agent implementation and current provider-limit regression tests.
+- Corrected the stale `docs/AGENTS.md` validation paragraph: `tests/agents-provider-limits.test.mjs` already covers redirect rejection, declared and streamed oversized response bodies, timeout/cancellation and non-2xx response-body redaction. These tests were present on `main`; this task changes documentation only and does not claim to have re-run them.
+- Preserved the documented memory-integrity limitation: without an external authenticated chain-head anchor, whole-file rewrites or truncation of the latest records are not detected.
+- Updated G0.1 in `docs/IMPLEMENTATION_BACKLOG.md` to record this reconciliation.
+- Base: `main` at `8a190c1d75b3ac4e90755b68dee16777adea78a5`; branch: `docs/reconcile-agent-provider-test-coverage`.
+- Validation: GitHub API confirmed exact main-head CI and CodeQL workflow conclusions were both `success` on that SHA. No local `npm ci`, `npm run check` or `npm test` was run because this execution environment provides GitHub file operations but no repository checkout/test runner. PR-head checks must be checked after PR creation; do not infer them from main.
+- Scope: documentation only; no source, tests, workflow permissions, secrets, branch protections or production systems changed.
