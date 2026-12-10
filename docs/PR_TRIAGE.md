@@ -110,3 +110,19 @@ Checked against the GitHub API on 2026-12-08 (UTC). This addendum supersedes the
 
 **Triage rule:** Do not merge or close an old branch from its title or historical green checks. For each candidate, inspect the exact current head and base, merge-base and divergence, changed-file overlap, current CI/CodeQL on the proposed head, and security-sensitive behavior. Prefer one reviewed canonical integration branch per feature family; close superseded PRs only after verifying that their required changes are present elsewhere or are intentionally dropped.
 
+
+
+## Live verification addendum — 2026-12-10
+
+Current main: `8a190c1d75b3ac4e90755b68dee16777adea78a5`. The live open-PR search returned 55 open PRs (including drafts); the non-PR open-issue search returned 0. This supersedes the 2026-12-08 count above.
+
+| PR | Exact head | CI | CodeQL | State |
+| --- | --- | --- | --- | --- |
+| #135 | `91180d537d3e17ac48ff2a7f76c3acec99928ac1` | Success, [48342260808](https://github.com/monsterjack-404/Orix/actions/runs/48342260808) | Success, [48342260840](https://github.com/monsterjack-404/Orix/actions/runs/48342260840) | Open, draft, unmerged |
+| #134 | `1e93cc4acc379a12702c3d03911231b575fc2226` | Success, [48151032581](https://github.com/monsterjack-404/Orix/actions/runs/48151032581) | Success, [48151032537](https://github.com/monsterjack-404/Orix/actions/runs/48151032537) | Open, draft, unmerged |
+| #118 | `59ca98e151d838d45333de7772fadacab8488aa6` | Success, 46228160676 | Failure, 46228160685 | Open |
+| #119 | `00006bc94661937dbb22038d7435cdd5d33c6372` | Success, 46228166019 | Failure, 46228166129 | Open |
+
+Android DEX PRs #107/#116/#117 are a diverged stack against main (56/59/63 ahead, 15 behind; common merge base `fc2d7adbfb8379e7db494b71481f49a24d102b03`). Each touches CI and CodeQL workflows. Reconstruct rather than blindly merge; local test execution is required before proposing integration.
+
+No PR was merged or closed. Exact-head success on a PR does not establish merge safety.
