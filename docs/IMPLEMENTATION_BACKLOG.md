@@ -319,3 +319,11 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26)
 
 Research must use primary sources, pin versions/commits where behavior matters, record license compatibility, and include a minimal reproducible fixture before adopting a capability.
+
+
+## 2026-12-10 execution update
+
+- [x] Reconcile exact-head status for #135 and #134: both CI and CodeQL completed successfully on their recorded PR head SHAs; both PRs remain open/unmerged.
+- [x] Reconfirm current main exact-head CI and CodeQL success.
+- [ ] Resolve paired CodeQL action version mismatch on #118/#119. Requires a maintainer-authorized workflow-file update and exact-head reruns; do not merge either dependency PR alone.
+- [ ] Reconstruct Android DEX bytecode analysis from #107/#116/#117 on a fresh main-based branch only after obtaining a checkout and test runner. Their branches are 56/59/63 commits ahead and 15 behind main from a common merge base and all touch CI/CodeQL workflow files; do not merge blindly.
