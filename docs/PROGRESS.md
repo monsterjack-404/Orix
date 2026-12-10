@@ -124,3 +124,24 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 - Release automation is still an inactive template under `docs/ci-templates/`; signed releases and provenance attestations are not yet implemented.
 - No stars, downloads, dependent repositories, external contributors or user counts are being manufactured or inferred from source-code size.
 
+
+
+## 2026-12-10: exact-head PR verification and Android DEX reconciliation
+
+Snapshot checked through the GitHub API on 2026-12-10. Default branch remains `main` at `8a190c1d75b3ac4e90755b68dee16777adea78a5`; the recent commit list confirms this remains the latest main commit. The open-issue search returned 0 non-PR issues and the open-PR search returned 55 PRs, including drafts.
+
+### Exact-head checks
+
+- Main SHA `8a190c1d75b3ac4e90755b68dee16777adea78a5`: CI run [48145428038](https://github.com/monsterjack-404/Orix/actions/runs/48145428038) and CodeQL run [48145428176](https://github.com/monsterjack-404/Orix/actions/runs/48145428176) both completed successfully.
+- PR #135 head `91180d537d3e17ac48ff2a7f76c3acec99928ac1`: CI run [48342260808](https://github.com/monsterjack-404/Orix/actions/runs/48342260808) and CodeQL run [48342260840](https://github.com/monsterjack-404/Orix/actions/runs/48342260840) both completed successfully. PR #135 remains open, draft and unmerged; these results verify its exact head, not a merge.
+- PR #134 head `1e93cc4acc379a12702c3d03911231b575fc2226`: CI run [48151032581](https://github.com/monsterjack-404/Orix/actions/runs/48151032581) and CodeQL run [48151032537](https://github.com/monsterjack-404/Orix/actions/runs/48151032537) both completed successfully. PR #134 remains open and unmerged.
+- PR #118 exact head `59ca98e151d838d45333de7772fadacab8488aa6`: CI succeeded (run 46228160676), CodeQL failed (run 46228160685).
+- PR #119 exact head `00006bc94661937dbb22038d7435cdd5d33c6372`: CI succeeded (run 46228166019), CodeQL failed (run 46228166129).
+
+### Android DEX integration decision
+
+Compared #107, #116 and #117 with current main. All three branches are diverged from main with the same merge base `fc2d7adbfb8379e7db494b71481f49a24d102b03`; they are respectively 56, 59 and 63 commits ahead and 15 behind. Each comparison includes edits to both `.github/workflows/ci.yml` and `.github/workflows/codeql.yml`, plus DEX implementation/tests/docs. These are stacked feature branches, not safe candidates for blind merge or cherry-pick. Reconstructing the feature requires a checked-out build/test environment to review and validate the cumulative source delta. No DEX code was copied in this run.
+
+### Execution limits
+
+The connected GitHub interface supports repository reads and text-file commits, but this run did not have a local checkout or test runner. No `npm ci`, `npm run check`, or `npm test` was executed. No source-code behavior change is claimed. The CodeQL action pair issue remains blocked pending a workflow-authorized change that updates both `init` and `analyze` to the same immutable action revision; do not merge #118 or #119 independently.
