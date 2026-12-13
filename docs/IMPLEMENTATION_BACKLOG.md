@@ -319,3 +319,11 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26)
 
 Research must use primary sources, pin versions/commits where behavior matters, record license compatibility, and include a minimal reproducible fixture before adopting a capability.
+
+
+## 2026-12-13: paired CodeQL action update
+
+- Verified Dependabot PR #137 changes only `codeql-action/init` and PR #138 changes only `codeql-action/analyze`; both target the same upstream immutable commit `819595899d1cfe1cc8699600736abce75d59edb3` (v4.39.6).
+- Exact-head CI passed on both PR heads, but CodeQL failed on both because one step ran v4.39.6 while the other still ran v4.39.3. Job logs explicitly require all CodeQL action steps in a workflow to use the same version.
+- Created a fresh branch from main and updated both workflow pins together. This avoids merging either half-update independently.
+- Local tests are not applicable to this workflow-only change and were not run. Exact-head CI and CodeQL must complete on the resulting PR before the fix is considered verified.
