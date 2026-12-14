@@ -327,3 +327,9 @@ Research must use primary sources, pin versions/commits where behavior matters, 
 - Exact-head CI passed on both PR heads, but CodeQL failed on both because one step ran v4.39.6 while the other still ran v4.39.3. Job logs explicitly require all CodeQL action steps in a workflow to use the same version.
 - Created a fresh branch from main and updated both workflow pins together. This avoids merging either half-update independently.
 - Local tests are not applicable to this workflow-only change and were not run. Exact-head CI and CodeQL must complete on the resulting PR before the fix is considered verified.
+
+
+## 2026-12-14: paired CodeQL fix verified
+
+- Exact PR head `63fe2c14fb7cc8d0786c3422759a60b465375a5c` completed both required workflows successfully: ORIX CI run `49130739130` and ORIX CodeQL run `49130739221`.
+- The paired immutable action pin is now validated by GitHub CI and CodeQL on the exact PR head. The PR remains open and unmerged pending review.
