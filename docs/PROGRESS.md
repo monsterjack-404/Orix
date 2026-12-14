@@ -129,3 +129,8 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 ## 2026-12-13: CodeQL action version mismatch
 
 Investigated Dependabot PRs #137 and #138 on exact heads `c6ce9e85ae63c5bd525cbff854ef4679d99d76ad` and `874f2c0f59babd7a457e3bf8590b159234f3a852`. Their CI runs passed, while CodeQL failed because each branch changed only one of the two CodeQL action steps. Logs confirmed the required same-version invariant. A new main-based branch, `fix/codeql-action-pair-4.39.6`, pins both `init` and `analyze` to immutable upstream commit `819595899d1cfe1cc8699600736abce75d59edb3`. Workflow-only change; local npm tests were not run. Await exact-head GitHub CI/CodeQL.
+
+
+## 2026-12-14: CodeQL workflow fix exact-head verification
+
+PR #139 branch `fix/codeql-action-pair-4.39.6` was verified at head `63fe2c14fb7cc8d0786c3422759a60b465375a5c`. ORIX CI run `49130739130` and ORIX CodeQL run `49130739221` both completed successfully on that exact SHA. The PR remains open and unmerged. This is workflow validation; local npm tests were not run because this run used GitHub-hosted repository operations without a local checkout/test runner. Next: review PR #139, then reconstruct Android DEX work from #107/#116/#117 on a fresh main-based branch; those branches remain 56/15, 59/15 and 63/15 ahead/behind and include workflow changes, so blind integration is unsafe.
