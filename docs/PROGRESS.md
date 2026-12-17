@@ -124,3 +124,12 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 - Release automation is still an inactive template under `docs/ci-templates/`; signed releases and provenance attestations are not yet implemented.
 - No stars, downloads, dependent repositories, external contributors or user counts are being manufactured or inferred from source-code size.
 
+
+## 2026-12-17: mainline Android DEX bytecode reconstruction
+
+- Audit baseline: `main` HEAD `8a190c1d75b3ac4e90755b68dee16777adea78a5`; 57 open PRs (including drafts), 0 open non-PR issues. Main push CI run 48145428038 and CodeQL run 48145428176 completed successfully on that SHA.
+- Read `docs/AGENTS.md`, `docs/IMPLEMENTATION_BACKLOG.md`, `docs/CAPABILITY_MATRIX.md`, `package.json`, recent commits and the existing DEX source/tests before editing.
+- Open DEX work is stacked: #107 adds bounded bytecode inventory, #116 adds exception-handler entry constraints, and #117 adds move-result sequencing/branch-target validation. Their branches diverge from current main and also modify CI/CodeQL workflows; those workflow edits were intentionally excluded.
+- Created `feat/android-dex-bytecode-mainline` directly from the audited main SHA. Ported the decoder, parser integration and deterministic tests; retained current-main package metadata, agent exports, CI and CodeQL workflows.
+- Updated README, format support and capability boundaries. The parser performs bounded static decoding only; it does not execute DEX code or claim complete verifier semantics, full CFG reconstruction, decompilation, publisher authentication or device behavior.
+- Local `npm ci`, `npm run check` and `npm test` were unavailable in this GitHub-only run. Fresh branch CI/CodeQL are required before considering the reconstruction verified.
