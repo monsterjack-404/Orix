@@ -113,6 +113,7 @@ This backlog turns the product charter into reviewable engineering work. It is i
 
 ### G2.8 — New artifact families
 - Android APK/AAB, DEX/ART, Android binary XML/resources.
+- [ ] Mainline DEX bytecode reconstruction: bounded standard-opcode/operand inventory, register/reference and branch/payload validation, `move-result` sequencing, exception-handler entry checks, and deterministic fixtures. Reconstructed from stacked #107/#116/#117 work without importing their workflow edits; awaiting fresh mainline CI/CodeQL.
 - Java class/JAR, .NET PE/CLI metadata, PDB, minidump/core dumps.
 - Firmware and filesystem images with bounded recursive extraction plans.
 - SQLite structural inspection beyond signature recognition.
