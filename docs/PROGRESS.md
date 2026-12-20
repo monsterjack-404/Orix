@@ -134,3 +134,12 @@ Investigated Dependabot PRs #137 and #138 on exact heads `c6ce9e85ae63c5bd525cbf
 ## 2026-12-14: CodeQL workflow fix exact-head verification
 
 PR #139 branch `fix/codeql-action-pair-4.39.6` was verified at head `63fe2c14fb7cc8d0786c3422759a60b465375a5c`. ORIX CI run `49130739130` and ORIX CodeQL run `49130739221` both completed successfully on that exact SHA. The PR remains open and unmerged. This is workflow validation; local npm tests were not run because this run used GitHub-hosted repository operations without a local checkout/test runner. Next: review PR #139, then reconstruct Android DEX work from #107/#116/#117 on a fresh main-based branch; those branches remain 56/15, 59/15 and 63/15 ahead/behind and include workflow changes, so blind integration is unsafe.
+
+
+## 2026-12-20: CodeQL Action security advisory response
+
+- Fresh GitHub audit found Dependabot PRs #141 (analyze) and #142 (init), each targeting CodeQL Action v4.39.7. Both exact heads are based on main `8a190c1d75b3ac4e90755b68dee16777adea78a5`.
+- Both PRs change only one of the two CodeQL steps. Exact-head CI passed on #141 head `548fb75fd65a05eba9948714e510fe7f76acfd4e` and #142 head `48b16e632612fea9a63aa63a4844a7e9ab710f59`; CodeQL failed on both because the other step remained at v4.39.3.
+- Upstream v4.39.7 release notes identify security advisory GHSA-r4rr-x8p7-qv2x involving exposure of registry/external repository tokens in later steps, debug artifacts or Actions cache. The release also requires CodeQL CLI 2.27.7+ for debug artifacts/overlay analysis; this workflow does not explicitly pin the CLI tools input.
+- Updated both workflow action references together to upstream immutable commit `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` (v4.39.7) on the existing paired-fix PR branch. Exact-head CI and CodeQL for the new commit are pending; do not treat this update as verified until both complete.
+- No local npm tests were run in this GitHub connector-only environment. No permissions or security controls were weakened.
