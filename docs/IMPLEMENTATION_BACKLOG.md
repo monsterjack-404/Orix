@@ -341,3 +341,11 @@ Research must use primary sources, pin versions/commits where behavior matters, 
 - Upstream v4.39.7 release notes state it addresses GHSA-r4rr-x8p7-qv2x, an action-token exposure issue. They also note CodeQL CLI 2.27.7+ is required for debug artifacts and overlay analysis; this repository's workflow does not set a custom `tools` input.
 - Updated both `init` and `analyze` references together on the existing paired CodeQL PR branch. This supersedes the earlier v4.39.6 pin. Verify CI and CodeQL against the resulting exact head before marking complete.
 - Local npm tests were not run because this operation used GitHub repository APIs without a local checkout/test runner. Do not merge either Dependabot half-update independently.
+
+
+## 2026-12-21: CodeQL v4.39.7 remediation verified
+
+- The paired CodeQL action update on PR #139 uses immutable commit `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` for both `init` and `analyze`.
+- Exact PR head `27dbf7ccf18dda06bf743022d456712a219f01b3` passed ORIX CI run [50646440079](https://github.com/monsterjack-404/Orix/actions/runs/50646440079) and ORIX CodeQL run [50646440058](https://github.com/monsterjack-404/Orix/actions/runs/50646440058).
+- Dependabot PRs #141/#142 remain separate one-sided updates with CodeQL failures; do not merge either independently. The paired replacement is ready for human review in #139.
+- Local npm tests were not run in this GitHub API-only execution. No workflow permissions or protections were weakened.
