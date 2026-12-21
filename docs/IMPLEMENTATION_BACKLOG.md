@@ -319,3 +319,33 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26)
 
 Research must use primary sources, pin versions/commits where behavior matters, record license compatibility, and include a minimal reproducible fixture before adopting a capability.
+
+
+## 2026-12-13: paired CodeQL action update
+
+- Verified Dependabot PR #137 changes only `codeql-action/init` and PR #138 changes only `codeql-action/analyze`; both target the same upstream immutable commit `819595899d1cfe1cc8699600736abce75d59edb3` (v4.39.6).
+- Exact-head CI passed on both PR heads, but CodeQL failed on both because one step ran v4.39.6 while the other still ran v4.39.3. Job logs explicitly require all CodeQL action steps in a workflow to use the same version.
+- Created a fresh branch from main and updated both workflow pins together. This avoids merging either half-update independently.
+- Local tests are not applicable to this workflow-only change and were not run. Exact-head CI and CodeQL must complete on the resulting PR before the fix is considered verified.
+
+
+## 2026-12-14: paired CodeQL fix verified
+
+- Exact PR head `63fe2c14fb7cc8d0786c3422759a60b465375a5c` completed both required workflows successfully: ORIX CI run `49130739130` and ORIX CodeQL run `49130739221`.
+- The paired immutable action pin is now validated by GitHub CI and CodeQL on the exact PR head. The PR remains open and unmerged pending review.
+
+
+## 2026-12-20: CodeQL Action v4.39.7 security update
+
+- Dependabot PR #141 updates only `github/codeql-action/analyze` and PR #142 updates only `github/codeql-action/init`; both use upstream immutable commit `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` (v4.39.7). Each exact-head CI run passed, while CodeQL failed because the other action step remained at v4.39.3.
+- Upstream v4.39.7 release notes state it addresses GHSA-r4rr-x8p7-qv2x, an action-token exposure issue. They also note CodeQL CLI 2.27.7+ is required for debug artifacts and overlay analysis; this repository's workflow does not set a custom `tools` input.
+- Updated both `init` and `analyze` references together on the existing paired CodeQL PR branch. This supersedes the earlier v4.39.6 pin. Verify CI and CodeQL against the resulting exact head before marking complete.
+- Local npm tests were not run because this operation used GitHub repository APIs without a local checkout/test runner. Do not merge either Dependabot half-update independently.
+
+
+## 2026-12-21: CodeQL v4.39.7 remediation verified
+
+- The paired CodeQL action update on PR #139 uses immutable commit `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` for both `init` and `analyze`.
+- Exact PR head `27dbf7ccf18dda06bf743022d456712a219f01b3` passed ORIX CI run [50646440079](https://github.com/monsterjack-404/Orix/actions/runs/50646440079) and ORIX CodeQL run [50646440058](https://github.com/monsterjack-404/Orix/actions/runs/50646440058).
+- Dependabot PRs #141/#142 remain separate one-sided updates with CodeQL failures; do not merge either independently. The paired replacement is ready for human review in #139.
+- Local npm tests were not run in this GitHub API-only execution. No workflow permissions or protections were weakened.
