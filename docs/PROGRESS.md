@@ -143,3 +143,13 @@ PR #139 branch `fix/codeql-action-pair-4.39.6` was verified at head `63fe2c14fb7
 - Upstream v4.39.7 release notes identify security advisory GHSA-r4rr-x8p7-qv2x involving exposure of registry/external repository tokens in later steps, debug artifacts or Actions cache. The release also requires CodeQL CLI 2.27.7+ for debug artifacts/overlay analysis; this workflow does not explicitly pin the CLI tools input.
 - Updated both workflow action references together to upstream immutable commit `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` (v4.39.7) on the existing paired-fix PR branch. Exact-head CI and CodeQL for the new commit are pending; do not treat this update as verified until both complete.
 - No local npm tests were run in this GitHub connector-only environment. No permissions or security controls were weakened.
+
+
+## 2026-12-21: CodeQL Action v4.39.7 exact-head verification
+
+- PR #139 was verified at exact head `27dbf7ccf18dda06bf743022d456712a219f01b3`.
+- ORIX CI run [50646440079](https://github.com/monsterjack-404/Orix/actions/runs/50646440079) completed successfully; ORIX CodeQL run [50646440058](https://github.com/monsterjack-404/Orix/actions/runs/50646440058) completed successfully on the same SHA.
+- Both CodeQL steps use immutable upstream v4.39.7 commit `536ab0cf61cdc964bbc218ac93b5274e7c297b2c`.
+- Compared with main `8a190c1d75b3ac4e90755b68dee16777adea78a5`, the branch is 8 commits ahead and 0 behind. Three files differ: the CodeQL workflow and these two documentation records.
+- PR #139 was marked ready for human review. Dependabot PRs #141/#142 were given comments explaining why their one-sided updates should not be merged independently. No merge or close was performed.
+- Local `npm ci`, `npm run check` and `npm test` were not run; validation evidence is from the exact-head GitHub Actions runs above.
