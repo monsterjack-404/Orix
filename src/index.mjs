@@ -69,3 +69,5 @@ export {
   execute_automation_plan,
   get_automation_plan,
 } from './agents/system.mjs';
+
+export { decode_dex_instructions } from './formats/dex-bytecode.mjs';
