@@ -124,3 +124,10 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 - Release automation is still an inactive template under `docs/ci-templates/`; signed releases and provenance attestations are not yet implemented.
 - No stars, downloads, dependent repositories, external contributors or user counts are being manufactured or inferred from source-code size.
 
+## 2026-12-27: AAB ResourceTable forward-port to current main
+
+- Started from current `main` HEAD `8a190c1d75b3ac4e90755b68dee16777adea78a5`; read `docs/AGENTS.md`, backlog, capability matrix and package metadata before editing.
+- Selectively ported PR #112's bounded `resources.pb` parser to a clean main-based branch instead of importing its 120-commit divergent stack. Preserved current-main BundleConfig and package metadata while wiring parser inventory, CLI/API reporting and the public export.
+- Added the ResourceTable schema plus deterministic parser, archive-integration and schema-contract regression tests.
+- Scope is static bounded metadata inventory; no full resource-reference resolution, complete compound-value decoding, compiled resource-file decoding, installability verdict, cryptographic signature verification or device execution is claimed.
+- Local Node/npm test commands were unavailable in this connector execution. Exact-head GitHub CI and CodeQL are required before this port is considered verified.

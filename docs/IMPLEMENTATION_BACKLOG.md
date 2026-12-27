@@ -319,3 +319,10 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26)
 
 Research must use primary sources, pin versions/commits where behavior matters, record license compatibility, and include a minimal reproducible fixture before adopting a capability.
+
+## 2026-12-27 — Current-main AAB ResourceTable forward-port
+
+- **On a clean `main`-based branch:** selectively integrate PR #112's bounded `resources.pb` parser, package inventory wiring, public export, schema and regression tests. Do not merge the old 120-commit stack or its parent branch.
+- Preserve existing `BundleConfig.pb` behavior and current-main package metadata. Claims remain limited to structural resource-table inventory, source string-pool/style validation and source-path index resolution.
+- Required before review-ready: exact-head CI across Node 20/22/24, Linux Bubblewrap, Windows and macOS; exact-head CodeQL; resolve failures without weakening tests. Local npm tests were not run in this execution.
+- Remaining limitations: full resource-reference resolution, complete compound values, compiled resource-file decoding, module dependency/split/install relationships, cryptographic signing verification and device/runtime observations.
