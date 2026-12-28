@@ -319,3 +319,10 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26)
 
 Research must use primary sources, pin versions/commits where behavior matters, record license compatibility, and include a minimal reproducible fixture before adopting a capability.
+
+## 2026-12-27 — Current-main AAB ResourceTable forward-port
+
+- **On a clean `main`-based branch:** selectively integrate PR #112's bounded `resources.pb` parser, package inventory wiring, public export, schema and regression tests. Do not merge the old 120-commit stack or its parent branch.
+- Preserve existing `BundleConfig.pb` behavior and current-main package metadata. Claims remain limited to structural resource-table inventory, source string-pool/style validation and source-path index resolution.
+- **Verified 2026-12-28:** PR #143 exact head `1e32a013d9ebaca7ad318847acebfcf390528c5c` completed ORIX CI **13/13 jobs PASS** (run [52127530040](https://github.com/monsterjack-404/Orix/actions/runs/52127530040)) and ORIX CodeQL **1/1 PASS** (run [52127530067](https://github.com/monsterjack-404/Orix/actions/runs/52127530067)). Individual job records confirm Node 20/22/24, Linux Bubblewrap 20/22/24, Windows latest + Windows Server 2022 20/22/24, and macOS Node 22 all passed. GitHub CI ran `npm ci`, `npm run check`, `npm test` and `npm run test:coverage` in its Node matrix; these were not run locally in this connector-only execution. PR #143 is ready for human review; any new commit requires fresh exact-head checks.
+- Remaining limitations: full resource-reference resolution, complete compound values, compiled resource-file decoding, module dependency/split/install relationships, cryptographic signing verification and device/runtime observations.

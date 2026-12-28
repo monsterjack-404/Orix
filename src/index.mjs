@@ -69,3 +69,4 @@ export {
   execute_automation_plan,
   get_automation_plan,
 } from './agents/system.mjs';
+export { parse_android_resource_table } from './android/resources-table.mjs';
