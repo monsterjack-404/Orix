@@ -131,3 +131,14 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 - Added the ResourceTable schema plus deterministic parser, archive-integration and schema-contract regression tests.
 - Scope is static bounded metadata inventory; no full resource-reference resolution, complete compound-value decoding, compiled resource-file decoding, installability verdict, cryptographic signature verification or device execution is claimed.
 - Local Node/npm test commands were unavailable in this connector execution. Exact-head GitHub CI and CodeQL are required before this port is considered verified.
+
+
+## 2026-12-28: AAB ResourceTable exact-head verification
+
+- Re-read repository instructions, current-main backlog/capability matrix, package metadata, open issues, all open PRs (including drafts), recent commits and current `main` ref. Main remains `8a190c1d75b3ac4e90755b68dee16777adea78a5`; no open non-PR issues were returned.
+- PR #143 head `1e32a013d9ebaca7ad318847acebfcf390528c5c` is based on that exact main SHA and contains 18 changed files (3,055 additions, 17 deletions). The PR diff and changed-file inventory were inspected; package subpath `./android/resources-table` is present on the PR branch.
+- Exact-head ORIX CI run [52127530040](https://github.com/monsterjack-404/Orix/actions/runs/52127530040): **13/13 jobs successful**, including Node.js 20/22/24, Linux Bubblewrap 20/22/24, Windows latest and Windows Server 2022 20/22/24, and macOS Node.js 22. Individual job records were checked.
+- Exact-head ORIX CodeQL run [52127530067](https://github.com/monsterjack-404/Orix/actions/runs/52127530067): **1/1 job successful** on the same SHA.
+- PR #143 description was updated with the exact-head evidence and the PR was marked ready for review. No source code or branch commit was changed in this verification pass.
+- Local `npm ci`, `npm run check`, `npm test` and `npm run test:coverage` were not run in this connector-only execution; these commands ran in the GitHub Node matrix. Main's historical push CI/CodeQL runs 48145428038 and 48145428176 are both successful on main SHA `8a190c1d75b3ac4e90755b68dee16777adea78a5`.
+- Remaining limits: no full resource-reference resolution, complete compound-value or compiled resource-file decoding, split/install analysis, cryptographic signature verification, application execution or device observation. Human code review remains required.
