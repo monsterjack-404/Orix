@@ -124,3 +124,13 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 - Release automation is still an inactive template under `docs/ci-templates/`; signed releases and provenance attestations are not yet implemented.
 - No stars, downloads, dependent repositories, external contributors or user counts are being manufactured or inferred from source-code size.
 
+
+
+## 2026-12-30: current-main provider environment hardening
+
+- Audited default branch `main` at exact HEAD `8a190c1d75b3ac4e90755b68dee16777adea78a5`; latest commit is the 2026-12-08 maintenance/docs commit. No newer main commits were present in the repository commit listing.
+- Main exact-head ORIX CI [48145428038](https://github.com/monsterjack-404/Orix/actions/runs/48145428038) and CodeQL [48145428176](https://github.com/monsterjack-404/Orix/actions/runs/48145428176) both completed successfully.
+- Open PR search returned 54 PRs (drafts included); open non-PR issue search returned 0. PR #143 is ready for review at `5d685fb7e965896bd52431520dfd37d6c1571478`, with CI [52325138541](https://github.com/monsterjack-404/Orix/actions/runs/52325138541) 13/13 and CodeQL [52325138507](https://github.com/monsterjack-404/Orix/actions/runs/52325138507) 1/1 on that exact head. No review submissions or inline review threads were returned for #143.
+- PR #140 exact head `a9e1c30ec8e82679943b39e92adbbc89da5fa92a`: CI [51614136973](https://github.com/monsterjack-404/Orix/actions/runs/51614136973) and CodeQL [51614136975](https://github.com/monsterjack-404/Orix/actions/runs/51614136975) both passed. PR #139 exact head `0a79e03570e20f04011971ff0dcf1fd2398deca9`: CI [50830879766](https://github.com/monsterjack-404/Orix/actions/runs/50830879766) and CodeQL [50830879798](https://github.com/monsterjack-404/Orix/actions/runs/50830879798) both passed.
+- Security PR #83 remains open but its head `556d396e8f25c26037a8a1bc946e0ecd7782caa6` is **13 commits ahead / 167 behind** current main (merge base `98b3a4348675f41c48320b36ae7aeeeffca833cc`); GitHub reports it non-mergeable. Its historical green checks are not current-main evidence. A small, independent Windows process-environment hardening subset is being forward-ported to a clean mainline branch with regression tests; this does not claim to resolve the remaining Rizin path-identity changes in #83.
+- This run used GitHub repository APIs for inspection and edits; no local Node.js test process was available. Fresh PR CI and CodeQL must validate the new head before claiming success.

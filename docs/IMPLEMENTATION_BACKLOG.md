@@ -319,3 +319,12 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26)
 
 Research must use primary sources, pin versions/commits where behavior matters, record license compatibility, and include a minimal reproducible fixture before adopting a capability.
+
+
+## 2026-12-30 live reconciliation and next security slice
+
+- Verified current main HEAD `8a190c1d75b3ac4e90755b68dee16777adea78a5`; main CI and CodeQL passed on that SHA (runs 48145428038 and 48145428176).
+- Current open PR inventory: 54 including drafts; no open non-PR issues returned.
+- PR #143 AAB ResourceTable replacement is ready for review and has 13/13 CI plus 1/1 CodeQL on exact head `5d685fb7e965896bd52431520dfd37d6c1571478`. PR #140 DEX and #139 CodeQL action pin also have successful exact-head CI/CodeQL evidence (see `docs/PROGRESS.md`). No review submissions or inline threads were returned for #143.
+- PR #83 provider path/environment hardening is not safe to merge as-is: 13 commits ahead and 167 behind current main, with GitHub reporting the branch non-mergeable. Its old green checks do not validate current main. The current-main forward-port is limited to blocking Windows bootstrap environment overrides and case-insensitive duplicate environment keys, with focused regression tests; remaining Rizin descriptor/path-snapshot work stays queued for a separate reviewed forward-port.
+- Acceptance for the current security slice: Windows bootstrap keys `SystemRoot`, `WINDIR`, `TEMP`, `TMP`, `COMSPEC` are rejected as caller overrides; environment names colliding under case-folding are rejected; no spawn occurs on invalid input; exact-head cross-platform CI and CodeQL pass. Process control must not be described as OS sandboxing.
