@@ -442,3 +442,27 @@ test('required provider isolation refuses executable and cwd paths outside its r
     );
   });
 });
+
+
+test('static provider runner rejects Windows bootstrap environment overrides', async () => {
+  const executable = await node_executable();
+  for (const key of ['SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'COMSPEC']) {
+    await assert.rejects(
+      run_static_provider({ manifest: manifest(), executable, args: [], env: { [key]: 'attacker-controlled-value' } }),
+      /enumerable string data properties with valid names/,
+      key + ' must not be overridden',
+    );
+  }
+});
+
+test('static provider runner rejects case-insensitive duplicate environment keys', async () => {
+  await assert.rejects(
+    run_static_provider({
+      manifest: manifest(),
+      executable: await node_executable(),
+      args: [],
+      env: { ORIX_PROVIDER_MODE: 'safe', orix_provider_mode: 'ambiguous' },
+    }),
+    /enumerable string data properties with valid names/,
+  );
+});
