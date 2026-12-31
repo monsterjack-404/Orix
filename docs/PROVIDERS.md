@@ -127,7 +127,7 @@ This runner is a process-control boundary, **not an operating-system sandbox**. 
 
 ## 5. Rizin import adapter
 
-`analyze_rizin_imports` is the first concrete optional adapter. It probes the installed Rizin version, invokes the documented command-line JSON import command, normalizes import name/library/binding/type/ordinal/PLT fields, hashes the input, and rejects an input whose identity or metadata changes during the run.
+`analyze_rizin_imports` is the first concrete optional adapter. It probes the installed Rizin version, invokes the documented command-line JSON import command, normalizes import name/library/binding/type/ordinal/PLT fields, and rejects an input whose identity or metadata changes during the run. Before snapshot creation, it re-checks the original path after canonical resolution. It then opens the canonical input once (using O_NOFOLLOW where supported), verifies the opened descriptor against the expected file identity and current path, and hashes and copies through that same descriptor. Descriptor metadata is checked again after copying. The private snapshot is separately re-opened without following symlinks and verified before and after provider execution. Symbolic-link inputs are rejected. These checks narrow path-swap windows but do not eliminate all filesystem TOCTOU races on every platform.
 
 ~~~js
 import { analyze_rizin_imports } from '@orix/cli';
