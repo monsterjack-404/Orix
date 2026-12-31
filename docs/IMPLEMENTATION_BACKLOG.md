@@ -319,3 +319,12 @@ This backlog turns the product charter into reviewable engineering work. It is i
 - [MCP specification](https://modelcontextprotocol.io/specification/2025-03-26)
 
 Research must use primary sources, pin versions/commits where behavior matters, record license compatibility, and include a minimal reproducible fixture before adopting a capability.
+
+
+## 2026-12-31 provider path/snapshot hardening
+
+- PR #144's Windows environment-validation subset is verified on exact head 658f491804040744d9a45118bb23dcf6195e02d0: CI 13/13 and CodeQL 1/1; PR marked Ready for Review.
+- PR #83 remains open but non-mergeable due to substantial divergence from current main. Its Rizin path-identity and descriptor-backed snapshot changes were inspected and are being ported separately to a clean main-based branch.
+- The new Rizin slice re-checks input identity after canonical resolution, opens the source once with no-follow semantics where supported, hashes and copies from that same descriptor, checks descriptor identity after copy, and re-verifies the private snapshot through a descriptor.
+- Regression coverage includes symlink input rejection and atomic replacement of the original input path during both import and function analysis. Existing hard-link rejection policy remains intact.
+- Acceptance requires current-head Node.js 20/22/24, Linux Bubblewrap, Windows latest/Server 2022, macOS, and CodeQL checks. These are pending until the new PR head is created.
