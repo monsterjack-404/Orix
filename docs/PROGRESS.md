@@ -124,3 +124,13 @@ Snapshot source: GitHub repository metadata, the `main` ref, pull-request search
 - Release automation is still an inactive template under `docs/ci-templates/`; signed releases and provenance attestations are not yet implemented.
 - No stars, downloads, dependent repositories, external contributors or user counts are being manufactured or inferred from source-code size.
 
+
+
+## 2026-12-31: current-main Rizin descriptor snapshot hardening
+
+- Current default branch main was re-read at exact HEAD 8a190c1d75b3ac4e90755b68dee16777adea78a5. Open PR inventory includes PR #83 and clean-mainline PR #144; no open non-PR issues were returned.
+- PR #144 exact head 658f491804040744d9a45118bb23dcf6195e02d0 has 13/13 CI jobs PASS and 1/1 CodeQL PASS (CI run 52778743887; CodeQL run 52778743881). It has been marked Ready for Review.
+- PR #83's old branch remains non-mergeable and divergent. Its additional Rizin work was inspected file-by-file and selectively forward-ported to a fresh branch from current main; no old branch or workflow changes were imported.
+- New branch fix/provider-rizin-descriptor-snapshot-mainline adds post-realpath and post-open identity checks, and uses one opened no-follow descriptor to hash and copy the input snapshot. Snapshot verification also uses a single descriptor. Existing hard-link policy and checks are preserved.
+- Added deterministic symlink-input and atomic original-path replacement tests for both Rizin imports and function analysis. Updated provider documentation to describe the narrowed race window without claiming complete TOCTOU elimination or OS sandboxing.
+- Exact-head CI and CodeQL are required before the PR can be marked ready. Local Node.js tests were unavailable in this GitHub API-only execution environment.
